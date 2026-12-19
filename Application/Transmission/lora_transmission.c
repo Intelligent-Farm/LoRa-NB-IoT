@@ -75,6 +75,18 @@ uint8_t transmission_lora_is_ready(void)
     return (lora_free() == LORA_EOK) ? 1 : 0;
 }
 
+void transmission_lora_flush_rx(void)
+{
+    uint8_t wait_ms = 50;
+
+    /* 若模块恰好正在向串口吐出数据，稍等片刻让本帧输出完毕后再整体清空，避免截断半帧 */
+    while (lora_free() == LORA_EBUSY && wait_ms-- > 0)
+    {
+        delay_ms(1);
+    }
+    lora_uart_rx_restart();
+}
+
 uint8_t transmission_lora_send_control(const control_cmd_t *cmd)
 {
     char json[CONTROL_JSON_MAX_LEN + 1U];
@@ -172,5 +184,6 @@ static uint8_t lora_startup(uint32_t baudrate)
         delay_ms(500); // 让用户看到成功信息
     }
 
+    transmission_lora_flush_rx();
     return LORA_EOK;
 }

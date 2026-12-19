@@ -10,7 +10,8 @@
 
 /* AT响应等待超时时间（毫秒） */
 #define NBIOT_AT_TIMEOUT        5000     /* 普通命令超时 */
-#define NBIOT_LONG_TIMEOUT      50000    /* 长操作超时（网络注册、连接等） */
+#define NBIOT_MQTT_TIMEOUT      15000    /* MQTT 打开/连接/订阅超时 */
+#define NBIOT_LONG_TIMEOUT      50000    /* 长操作超时（网络注册等） */
 
 /* ---------- 硬件引脚定义 ---------- */
 #define NBIOT_PWR_GPIO_PORT         GPIOC

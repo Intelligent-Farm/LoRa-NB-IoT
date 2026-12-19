@@ -298,8 +298,18 @@ static uint8_t nbiot_startup(uint32_t baudrate)
     oled_printf(&oled, "CSQ:%d,%d", csq.rssi, csq.ber);
     oled_send_buffer(&oled);
 
-    // 4. 打开 MQTT 连接（socket）
+    /* 刚附着完成时给 PDP/IP 数据承载留出稳定时间，并清理可能残留的旧 socket */
+    delay_ms(1500);
+    nbiot_mqtt_close(NBIOT_MQTT_SOCKET_ID);
+
+    // 4. 打开 MQTT 连接（socket），若首次因网络刚就绪或旧会话未清失败则自动重试一次
     ret = nbiot_mqtt_open(NBIOT_MQTT_SOCKET_ID, NBIOT_MQTT_HOST, NBIOT_MQTT_PORT);
+    if (ret != NBIOT_EOK)
+    {
+        nbiot_mqtt_close(NBIOT_MQTT_SOCKET_ID);
+        delay_ms(1000);
+        ret = nbiot_mqtt_open(NBIOT_MQTT_SOCKET_ID, NBIOT_MQTT_HOST, NBIOT_MQTT_PORT);
+    }
     if (ret != NBIOT_EOK)
     {
         oled_clear(&oled);
@@ -312,11 +322,22 @@ static uint8_t nbiot_startup(uint32_t baudrate)
     oled_draw_string(&oled, "MQTT open OK");
     oled_send_buffer(&oled);
 
-    // 5. MQTT 连接
+    // 5. MQTT 连接（若首次连接被旧会话阻塞或超时，关闭重开后自动重试一次）
     ret = nbiot_mqtt_connect(NBIOT_MQTT_SOCKET_ID, NBIOT_MQTT_CLIENT_ID,
                              NBIOT_MQTT_USERNAME, NBIOT_MQTT_PASSWORD);
     if (ret != NBIOT_EOK)
     {
+        nbiot_mqtt_close(NBIOT_MQTT_SOCKET_ID);
+        delay_ms(1000);
+        if (nbiot_mqtt_open(NBIOT_MQTT_SOCKET_ID, NBIOT_MQTT_HOST, NBIOT_MQTT_PORT) == NBIOT_EOK)
+        {
+            ret = nbiot_mqtt_connect(NBIOT_MQTT_SOCKET_ID, NBIOT_MQTT_CLIENT_ID,
+                                     NBIOT_MQTT_USERNAME, NBIOT_MQTT_PASSWORD);
+        }
+    }
+    if (ret != NBIOT_EOK)
+    {
+        nbiot_mqtt_close(NBIOT_MQTT_SOCKET_ID);
         oled_clear(&oled);
         oled_set_cursor(&oled, 10, 20);
         oled_draw_string(&oled, "MQTT conn fail");

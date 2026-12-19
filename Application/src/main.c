@@ -75,6 +75,9 @@ int main(void)
     const uint32_t COLLECT_INTERVAL_MS = 1000;  /* 采集周期: 1秒 */
     const uint32_t SEND_INTERVAL_MS = 5000;     /* 发送周期: 5秒 */
 
+    /* 清空启动/传感器初始化期间串口残留的 AT 应答或半帧，避免开机误报 Control error */
+    transmission_lora_flush_rx();
+
     while (1)
     {
         /* 1. 获取系统运行时间并取出 1ms 中断锁存的按键事件 */
@@ -155,6 +158,9 @@ int main(void)
     /* ─── 运行状态变量 ─── */
     sensor_data_t display_data = {0};
     comm_status_t comm_status = {0};
+
+    /* 清空 NB-IoT 入网期间 LoRa 串口累积的旧帧/半帧，避免进入主循环首拍误报 Parse Error */
+    transmission_lora_flush_rx();
 
     while (1)
     {

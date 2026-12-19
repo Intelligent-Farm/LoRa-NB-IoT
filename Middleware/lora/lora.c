@@ -117,6 +117,7 @@ uint8_t lora_send_at_cmd(char *cmd, char *ack, uint32_t timeout)
             {
                 if (strstr((const char *)ret, ack) != NULL)
                 {
+                    lora_uart_rx_restart();
                     return LORA_EOK;
                 }
                 else

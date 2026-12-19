@@ -53,8 +53,13 @@ uint8_t lora_uart_printf(char *fmt, ...)
  */
 void lora_uart_rx_restart(void)
 {
+    __disable_irq();
+    TIM_Cmd(g_tim_handle, DISABLE);
+    TIM_SetCounter(g_tim_handle, 0);
+    TIM_ClearITPendingBit(g_tim_handle, TIM_IT_Update);
     g_uart_rx_frame.sta.len     = 0;
     g_uart_rx_frame.sta.finsh   = 0;
+    __enable_irq();
 }
 
 /**
@@ -174,6 +179,10 @@ void lora_uart_init(uint32_t baudrate)
     usart.USART_HardwareFlowControl = USART_HardwareFlowControl_None;
     USART_Init(g_uart_handle, &usart);
 
+    /* 先初始化帧超时定时器并清空接收状态，再使能串口接收中断 */
+    lora_timer_init();
+    lora_uart_rx_restart();
+
     /* 使能 RXNE 中断 */
     USART_ITConfig(g_uart_handle, USART_IT_RXNE, ENABLE);
 
@@ -186,9 +195,6 @@ void lora_uart_init(uint32_t baudrate)
 
     /* 最后使能 USART */
     USART_Cmd(g_uart_handle, ENABLE);
-
-    /* 定时器初始化 */
-    lora_timer_init();
 }
 
 /**
@@ -211,22 +217,27 @@ void LORA_UART_IRQHandler(void)
     {
         tmp = USART_ReceiveData(g_uart_handle);
 
-        if (g_uart_rx_frame.sta.len < LORA_UART_RX_BUF_SIZE - 1) 
+        /* 上一帧尚未被主循环消费时不再追加写入，防止多帧拼接破坏 JSON */
+        if (g_uart_rx_frame.sta.finsh == 0)
         {
-            TIM_SetCounter(g_tim_handle, 0);                 /* 重置定时器 */
-            if (g_uart_rx_frame.sta.len == 0) 
+            if (g_uart_rx_frame.sta.len < LORA_UART_RX_BUF_SIZE - 1) 
             {
-                TIM_Cmd(g_tim_handle, ENABLE);                /* 开启定时器 */
+                TIM_SetCounter(g_tim_handle, 0);                 /* 重置定时器 */
+                if (g_uart_rx_frame.sta.len == 0) 
+                {
+                    TIM_Cmd(g_tim_handle, ENABLE);                /* 开启定时器 */
+                }
+                g_uart_rx_frame.buf[g_uart_rx_frame.sta.len] = tmp;
+                g_uart_rx_frame.sta.len++;
+            } 
+            else 
+            {
+                /* 缓冲溢出，重新开始 */
+                TIM_SetCounter(g_tim_handle, 0);
+                g_uart_rx_frame.sta.len = 0;
+                g_uart_rx_frame.buf[g_uart_rx_frame.sta.len] = tmp;
+                g_uart_rx_frame.sta.len++;
             }
-            g_uart_rx_frame.buf[g_uart_rx_frame.sta.len] = tmp;
-            g_uart_rx_frame.sta.len++;
-        } 
-        else 
-        {
-            /* 缓冲溢出，重新开始 */
-            g_uart_rx_frame.sta.len = 0;
-            g_uart_rx_frame.buf[g_uart_rx_frame.sta.len] = tmp;
-            g_uart_rx_frame.sta.len++;
         }
         USART_ClearITPendingBit(g_uart_handle, USART_IT_RXNE);
     }
@@ -242,7 +253,10 @@ void LORA_TIM_IRQHandler(void)
     if (TIM_GetITStatus(g_tim_handle, TIM_IT_Update) != RESET) 
     {
         TIM_ClearITPendingBit(g_tim_handle, TIM_IT_Update); //清除更新中断标志
-        g_uart_rx_frame.sta.finsh = 1;                      // 标记帧接收完成
+        if (g_uart_rx_frame.sta.len > 0)
+        {
+            g_uart_rx_frame.sta.finsh = 1;                  // 仅非空缓冲才标记帧接收完成
+        }
         TIM_Cmd(g_tim_handle, DISABLE);                     // 停止定时器
     }
 }

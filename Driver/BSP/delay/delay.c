@@ -7,46 +7,29 @@ static float us_per_mini_tick;// 每毫秒对应的微秒数
 
 
 /**
- * @brief       初始化延迟函数
+ * @brief       初始化 SysTick 为 1ms 滴答中断（使用 CMSIS 库函数）
  * @retval      无
  */
 void systick_init(void)
 {
-	if(!delay_initialized_flag)
-	{
-		delay_initialized_flag = 1;
-		
-		RCC_ClocksTypeDef clockinfo = {0};// 时钟信息结构体
-		uint32_t tmp;
-		
-		SysTick->CTRL &= ~SysTick_CTRL_ENABLE; // 禁止SYSTICK
+    if (!delay_initialized_flag)
+    {
+        RCC_ClocksTypeDef clockinfo = {0};
+        uint32_t ticks;
 
-		ulTicks = 0;
+        delay_initialized_flag = 1;
+        ulTicks = 0;
 
-		RCC_GetClocksFreq(&clockinfo);// 获取系统主频
+        /* 获取系统主频 HCLK (72MHz)，计算 1ms 对应的时钟节拍数 (72000) */
+        RCC_GetClocksFreq(&clockinfo);
+        ticks = clockinfo.HCLK_Frequency / 1000U;
 
-		SysTick->CTRL |= SysTick_CTRL_TICKINT; // 开启中断
+        /* 调用 CMSIS 官方库函数：自动配置 LOAD=ticks-1、清零 VAL、选 HCLK、开中断并启动 */
+        SysTick_Config(ticks);
+        NVIC_SetPriority(SysTick_IRQn, 0);
 
-		// 设置中断优先级为0
-		SCB->SHP[7] = 0;
-
-		// 设置自动重装值以保证1ms的时钟
-		tmp =  clockinfo.HCLK_Frequency / 1000;
-		if(tmp > 0x00ffffff)
-		{
-			tmp = tmp / 8;
-			SysTick->CTRL &= ~SysTick_CTRL_CLKSOURCE; 
-		}
-		else
-		{
-			SysTick->CTRL |= SysTick_CTRL_CLKSOURCE; 
-		}
-		SysTick->LOAD = tmp - 1;
-
-		SysTick->CTRL |= SysTick_CTRL_ENABLE; 
-		
-		us_per_mini_tick = 1000.0 / ((SysTick->LOAD & 0x00ffffff) + 1);
-	}
+        us_per_mini_tick = 1000.0f / (float)ticks;
+    }
 }
 
 /**
@@ -57,11 +40,10 @@ void systick_init(void)
  */
 void delay_ms(uint32_t Delay)
 {
-	systick_init();
-	
-	uint64_t expiredTime = ulTicks + Delay;
+    systick_init();
 
-	while(ulTicks <  expiredTime){}
+    uint32_t start = ulTicks;
+    while ((uint32_t)(ulTicks - start) < Delay) {}
 }
 
 /**

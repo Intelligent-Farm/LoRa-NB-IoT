@@ -28,6 +28,7 @@ uint8_t transmission_lora_receive(sensor_data_t *out_data);
 uint8_t transmission_lora_send_control(const control_cmd_t *cmd);
 /* 节点使用此入口；网关仍调用 transmission_lora_receive 接收传感器数据。 */
 uint8_t transmission_lora_receive_control(control_cmd_t *out_cmd);
+void transmission_lora_flush_rx(void);    // 清空启动或初始化期间残留的 LoRa 接收缓冲
 uint8_t transmission_lora_is_ready(void); // 检查 LoRa 模块是否空闲可发送
 
 #endif

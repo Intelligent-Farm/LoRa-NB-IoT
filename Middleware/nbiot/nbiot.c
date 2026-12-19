@@ -409,13 +409,15 @@ uint8_t nbiot_mqtt_open(uint8_t socket_id, const char *host, uint16_t port)
     nbiot_rx_restart_preserve_mqtt();
     nbiot_uart_printf("%s\r\n", cmd);
 
-    uint32_t timeout = NBIOT_LONG_TIMEOUT;
+    uint32_t timeout = NBIOT_MQTT_TIMEOUT;
 
     while (timeout--) {
         frame = nbiot_uart_rx_get_frame();
         if (frame) {
-            if (strstr((const char *)frame, "ERROR"))
+            if (strstr((const char *)frame, "ERROR")) {
+                nbiot_rx_restart_preserve_mqtt();
                 return NBIOT_ERROR;
+            }
 
             char *p = strstr((const char *)frame, "+ECMTOPEN:");
             if (p != NULL)
@@ -423,6 +425,7 @@ uint8_t nbiot_mqtt_open(uint8_t socket_id, const char *host, uint16_t port)
                 int id, res;
                 if (sscanf(p, "+ECMTOPEN: %d,%d", &id, &res) == 2 && id == socket_id) 
                 {
+                    nbiot_rx_restart_preserve_mqtt();
                     return (res == 0) ? NBIOT_EOK : NBIOT_ERROR;
                 }
             }
@@ -433,16 +436,6 @@ uint8_t nbiot_mqtt_open(uint8_t socket_id, const char *host, uint16_t port)
     return NBIOT_TIMEOUT;
 }
 
-/**
- * @brief       MQTT连接
- * @param       socket_id: socket标识
- *              clientid : 客户端ID
- *              username : 用户名
- *              password : 密码
- * @retval      NBIOT_EOK   : 成功
- *              NBIOT_ERROR : 失败
- *              NBIOT_TIMEOUT: 超时
- */
 /**
  * @brief       MQTT连接
  * @param       socket_id: socket标识
@@ -465,7 +458,7 @@ uint8_t nbiot_mqtt_connect(uint8_t socket_id, const char *clientid,
     int connack;
     int fields;
 
-    uint32_t timeout = NBIOT_LONG_TIMEOUT;
+    uint32_t timeout = NBIOT_MQTT_TIMEOUT;
 
     /* 本次连接还没有确认成功 */
     g_nb_mqtt_connected = 0;
@@ -488,6 +481,7 @@ uint8_t nbiot_mqtt_connect(uint8_t socket_id, const char *clientid,
             /* 命令被模块拒绝 */
             if (strstr((const char *)frame, "ERROR") != NULL)
             {
+                nbiot_rx_restart_preserve_mqtt();
                 return NBIOT_ERROR;
             }
             /* 查找 MQTT 连接结果 */
@@ -499,6 +493,7 @@ uint8_t nbiot_mqtt_connect(uint8_t socket_id, const char *clientid,
                 /* 确认是当前 socket 的结果 */
                 if (fields >= 2 && id == socket_id)
                 {
+                    nbiot_rx_restart_preserve_mqtt();
                     /*
                      * 成功返回格式：
                      * +ECMTCONN: 0,0,0
@@ -544,7 +539,7 @@ uint8_t nbiot_mqtt_subscribe(uint8_t socket_id, uint16_t msgid,
     int granted_qos;
     int fields;
 
-    uint32_t timeout = NBIOT_LONG_TIMEOUT;
+    uint32_t timeout = NBIOT_MQTT_TIMEOUT;
 
     /* 1. 检查参数 */
     if (topic == NULL || qos > 2)
@@ -576,6 +571,7 @@ uint8_t nbiot_mqtt_subscribe(uint8_t socket_id, uint16_t msgid,
             /* 模块返回命令错误 */
             if (strstr((const char *)frame, "ERROR") != NULL)
             {
+                nbiot_rx_restart_preserve_mqtt();
                 return NBIOT_ERROR;
             }
             /* 查找订阅结果 */
@@ -590,6 +586,7 @@ uint8_t nbiot_mqtt_subscribe(uint8_t socket_id, uint16_t msgid,
                 /* 确认结果属于本次订阅请求 */
                 if (fields >= 3 && id == socket_id && mid == msgid)
                 {
+                    nbiot_rx_restart_preserve_mqtt();
                     /*
                      * 成功示例：
                      * +ECMTSUB: 0,1,0,1
