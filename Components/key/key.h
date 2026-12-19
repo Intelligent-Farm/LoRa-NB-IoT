@@ -30,13 +30,7 @@ typedef enum {
     KS_RELEASE_DEBOUNCE
 } key_state_t;
 
-typedef enum{
-    PRESS_REPEATEDLY_DISABLE = 0,
-    PRESS_REPEATEDLY_ENAVLE
-} key_mode;
-
 void key_init(void);                /* 按键初始化函数 */
-uint8_t key_scan(key_mode mode);     /* 按键扫描函数 */
 uint8_t key_scan_noblock(uint32_t now_ms);
 void key_tick_1ms(uint32_t now_ms);  /* 1ms SysTick 中断内调用的按键状态机推进 */
 uint8_t key_pop_event(void);         /* 主循环非阻塞取出已锁存的按键事件 */

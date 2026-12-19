@@ -72,7 +72,7 @@ void lora_demo_run(void)
         oled_clear(&oled);
         oled_show(&oled, 25, 50, 0, "KEY0: Send");
 
-        key = key_scan(PRESS_REPEATEDLY_DISABLE);                          /* 扫描按键（0：不连续扫描） */
+        key = key_pop_event();                                            /* 取出 1ms 中断锁存的按键事件 */
         /* float distance = HCSR04_demo(); */          /* 开始测距 */
 
         if (key == KEY0_PRES)                       /* 如果KEY0按下 */

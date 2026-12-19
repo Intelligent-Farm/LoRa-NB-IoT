@@ -21,11 +21,11 @@
 
 
 /* ──────── 设备选择 ──────── */
-/* 节点构建定义 DEVICE_SENDER；网关构建定义 DEVICE_RECEIVER（默认）。 */
-#if !defined(DEVICE_SENDER) && !defined(DEVICE_RECEIVER)
-#define DEVICE_RECEIVER
+/* 采集节点构建定义 DEVICE_NODE；网关构建定义 DEVICE_GATEWAY（默认）。 */
+#if !defined(DEVICE_NODE) && !defined(DEVICE_GATEWAY)
+#define DEVICE_GATEWAY
 #endif
-#if defined(DEVICE_SENDER) && defined(DEVICE_RECEIVER)
+#if defined(DEVICE_NODE) && defined(DEVICE_GATEWAY)
 #error "Select only one device role"
 #endif
 
@@ -47,9 +47,9 @@ static void system_common_init(void)
 }
 
 /****************************************************************
- * 发送端 main 函数
+ * 采集节点 main 函数
  ****************************************************************/
-#ifdef DEVICE_SENDER
+#ifdef DEVICE_NODE
 int main(void)
 {
     system_common_init();
@@ -135,13 +135,13 @@ int main(void)
         __WFI();
     }
 }
-#endif /* DEVICE_SENDER */
+#endif /* DEVICE_NODE */
 
 
 /****************************************************************
- * 接收端 main 函数
+ * 网关端 main 函数
  ****************************************************************/
-#ifdef DEVICE_RECEIVER
+#ifdef DEVICE_GATEWAY
 int main(void)
 {
     system_common_init();
@@ -219,4 +219,4 @@ int main(void)
         __WFI();
     }
 }
-#endif /* DEVICE_RECEIVER */
+#endif /* DEVICE_GATEWAY */
