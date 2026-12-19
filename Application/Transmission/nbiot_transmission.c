@@ -154,26 +154,6 @@ uint8_t transmission_nbiot_send(const sensor_data_t *data)
     return ret_nbiot;
 }
 
-uint8_t transmission_nbiot_receive(sensor_data_t *out_data)
-{
-    /* ----- NB-IoT MQTT 接收 ----- */
-    nbiot_mqtt_recv_t mqtt_msg;
-    if (nbiot_mqtt_recv(&mqtt_msg) == NBIOT_EOK)
-    {
-        // 解析 MQTT payload 中的 JSON（前提是 payload 是字符串格式）
-        if(!unpack_json(mqtt_msg.payload, out_data))
-        {
-            return TRANS_RECV_PARSE_ERROR;
-        }
-        else
-        {
-            return TRANS_RECV_OK;
-        }
-    }
-
-    return TRANS_RECV_NO_DATA;
-}
-
 nbiot_status_t transmission_nbiot_get_status(void)
 {
     nbiot_status_t status;
