@@ -9,13 +9,13 @@ uint8_t transmission_lora_init(void)
     return ret == LORA_EOK ? TRANS_OK : TRANS_ERROR;
 }
 
-    uint8_t transmission_lora_send(const sensor_data_t *data)
+uint8_t transmission_lora_send(const sensor_data_t *data)
 {
     char json_buf[256];
     int len;
     uint8_t ret_lora;
 
-    if (!data->data_valid)
+    if (data == NULL || !data->data_valid)
         return TRANS_NO_DATA;
 
     len = pack_json(data, json_buf, sizeof(json_buf));
@@ -51,12 +51,23 @@ uint8_t transmission_lora_init(void)
 uint8_t transmission_lora_receive(sensor_data_t *out_data)
 {
     uint8_t *frame;
-    /* ----- LoRa 接收（原有代码） ----- */
+    const char *start;
+    size_t len;
+
+    if (out_data == NULL)
+        return TRANS_RECV_PARSE_ERROR;
+
+    /* ----- LoRa 接收 ----- */
     frame = lora_uart_rx_get_frame();
     if (frame != NULL)
     {
-
-        if(!unpack_json((char *)frame, out_data))
+        /* 裁剪首尾空白并静默过滤空帧/非 '{' 杂波，避免误报 Parse Error */
+        if (!lora_proto_extract_json_frame(frame, lora_uart_rx_get_frame_len(), &start, &len))
+        {
+            lora_uart_rx_restart();
+            return TRANS_RECV_NO_DATA;
+        }
+        if (!unpack_json(start, out_data))
         {
             lora_uart_rx_restart();
             return TRANS_RECV_PARSE_ERROR;
@@ -104,32 +115,24 @@ uint8_t transmission_lora_send_control(const control_cmd_t *cmd)
 uint8_t transmission_lora_receive_control(control_cmd_t *out_cmd)
 {
     uint8_t *frame;
-    const uint8_t *start;
+    const char *start;
     size_t len;
     int parsed;
+
     if (out_cmd == NULL)
         return TRANS_RECV_PARSE_ERROR;
     frame = lora_uart_rx_get_frame();
     if (frame == NULL)
         return TRANS_RECV_NO_DATA;
-    start = frame;
-    len = lora_uart_rx_get_frame_len();
-    /* 去除首尾空白与传输分隔符，不计入协议正文长度上限。 */
-    while (len > 0U && (start[0] == ' ' || start[0] == '\t' || start[0] == '\r' || start[0] == '\n'))
-    {
-        start++;
-        len--;
-    }
-    while (len > 0U && (start[len - 1U] == ' ' || start[len - 1U] == '\t' ||
-                        start[len - 1U] == '\r' || start[len - 1U] == '\n'))
-        len--;
-    /* 静默丢弃空帧或非 JSON 起始的串口杂波/毛刺字节，避免误报 Control error。 */
-    if (len == 0U || start[0] != '{')
+
+    /* 裁剪首尾空白并静默丢弃空帧/非 '{' 起始的串口杂波，避免误报 Control error */
+    if (!lora_proto_extract_json_frame(frame, lora_uart_rx_get_frame_len(), &start, &len))
     {
         lora_uart_rx_restart();
         return TRANS_RECV_NO_DATA;
     }
-    parsed = control_protocol_parse((const char *)start, len, out_cmd);
+
+    parsed = control_protocol_parse(start, len, out_cmd);
     lora_uart_rx_restart();
     return parsed ? TRANS_RECV_OK : TRANS_RECV_PARSE_ERROR;
 }
@@ -165,22 +168,23 @@ static uint8_t lora_startup(uint32_t baudrate)
         return ret;
     }
 
-    /* 2. 进入配置模式 */
-    lora_enter_config();
+    /* 2. 下发 LoRa 运行参数配置 */
+    {
+        const lora_config_t cfg = {
+            .addr     = DEMO_ADDR,
+            .wlrate   = DEMO_WLRATE,
+            .channel  = DEMO_CHANNEL,
+            .tpower   = DEMO_TPOWER,
+            .workmode = DEMO_WORKMODE,
+            .tmode    = DEMO_TMODE,
+            .wltime   = DEMO_WLTIME,
+            .uartrate = DEMO_UARTRATE,
+            .uartpari = DEMO_UARTPARI
+        };
+        ret = lora_apply_config(&cfg);
+    }
 
-    /* 3. 逐一配置参数，累加错误码 */
-    ret = lora_addr_config(DEMO_ADDR);
-    ret += lora_wlrate_channel_config(DEMO_WLRATE, DEMO_CHANNEL);
-    ret += lora_tpower_config(DEMO_TPOWER);
-    ret += lora_workmode_config(DEMO_WORKMODE);
-    ret += lora_tmode_config(DEMO_TMODE);
-    ret += lora_wltime_config(DEMO_WLTIME);
-    ret += lora_uart_config(DEMO_UARTRATE, DEMO_UARTPARI);
-
-    /* 4. 退出配置模式 */
-    lora_exit_config();
-
-    /* 5. 检查配置是否全部成功 */
+    /* 3. 检查配置是否全部成功 */
     if (ret != LORA_EOK)
     {
         oled_clear(&oled);

@@ -7,6 +7,7 @@
 #include "usart.h"          /* 标准库串口驱动 */
 #include "delay.h"          /* 延时函数（用于获取 tick） */
 #include "sys.h"
+#include "lora_types.h"
 
 /* 引脚定义 */
 #define LORA_UART_TX_GPIO_PORT           GPIOA
@@ -34,24 +35,8 @@
 #define LORA_UART_RX_BUF_SIZE            512
 #define LORA_UART_TX_BUF_SIZE            512
 
-/* 通用错误码 */
-#define LORA_EOK                     0       /* 没有错误 */
-#define LORA_ERROR                   1       /* 通用错误 */
-#define LORA_ETIMEOUT                2       /* 超时错误 */
-#define LORA_EINVAL                  3       /* 参数错误 */
-#define LORA_EBUSY                   4       /* 忙错误 */
-
-/* 发送错误码 */
-#define LORA_PRINTF_OK               0       /* 成功 */
-#define LORA_PRINTF_ERR_FORMAT       1       /* 格式化错误（参数非法） */
-#define LORA_PRINTF_ERR_TRUNCATED    2       /* 输出被截断（缓冲区不足，仍发送截断内容） */
-
-
-
 /* 操作函数 */
-uint8_t lora_uart_printf(char *fmt, ...);       /* LoRa UART printf */
-
-// void lora_uart_printf(char *fmt, ...);       /* LoRa UART printf */
+uint8_t lora_uart_printf(const char *fmt, ...); /* LoRa UART printf */
 void lora_uart_rx_restart(void);                /* LoRa UART重新开始接收数据 */
 uint8_t *lora_uart_rx_get_frame(void);          /* 获取lora UART接收到的一帧数据 */
 uint16_t lora_uart_rx_get_frame_len(void);      /* 获取lora UART接收到的一帧数据的长度 */

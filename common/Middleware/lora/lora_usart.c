@@ -19,7 +19,7 @@ static uint8_t g_uart_tx_buf[LORA_UART_TX_BUF_SIZE];        /* LoRa UART发送�
  * @param       fmt: 待打印的数据
  * @retval      无
  */
-uint8_t lora_uart_printf(char *fmt, ...)
+uint8_t lora_uart_printf(const char *fmt, ...)
 {
     va_list ap;
     int16_t len;

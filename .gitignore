@@ -13,8 +13,10 @@ Desktop.ini
 # ==============================================================================
 # C/C++ IDEs & Toolchains (VS Code, eide, clangd)
 # ==============================================================================
-# VS Code
-.vscode/
+# VS Code (keep shared launch/tasks configs, ignore personal settings/logs)
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
 
 # clangd
 .clangd/
@@ -51,8 +53,10 @@ Desktop.ini
 *.lnp
 *.uvguix.*
 *.uvoptx
+*.uvprojx
 *.scvd
 *.Administrator
+RTE_Components.h
 JLinkLog.txt
 *.htm
 *.objlist
@@ -65,10 +69,18 @@ JLinkLog.txt
 /obj/
 /out/
 /Debug/
+/DebugConfig/
 /Release/
 /Listings/
 /Objects/
 /RTE/
+
+# ==============================================================================
+# Local Host Unit Tests (excluded from remote repo)
+# ==============================================================================
+/tests/
+/.gitee/
+*.exe
 
 # ==============================================================================
 # General C/C++ Compilation Outputs

@@ -37,10 +37,10 @@
 /* ===================== 函数声明 ===================== */
 /* 串口初始化 */
 void nbiot_uart_init(uint32_t baudrate);          /* 初始化UART（配置GPIO、时钟、中断） */
-void nbiot_uart_printf(char *fmt, ...);           /* 格式化发送数据（类似printf） */
+void nbiot_uart_printf(const char *fmt, ...);     /* 格式化发送数据（类似printf） */
 
 /* 接收缓冲管理 */
-    void nbiot_uart_rx_restart(void);             /* 重新开始接收数据（清空缓冲） */
+void nbiot_uart_rx_restart(void);                 /* 重新开始接收数据（清空缓冲） */
 uint8_t *nbiot_uart_rx_get_frame(void);           /* 获取当前接收的一帧数据 */
 uint16_t nbiot_uart_rx_get_frame_len(void);       /* 获取帧长度 */
 

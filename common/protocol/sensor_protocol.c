@@ -2,7 +2,7 @@
 
 int pack_json(const sensor_data_t *data, char *buf, uint16_t size)
 {
-    if (!data->data_valid)
+    if (data == NULL || buf == NULL || size == 0U || !data->data_valid)
     {
         return -1;
     }
@@ -16,7 +16,7 @@ int pack_json(const sensor_data_t *data, char *buf, uint16_t size)
                        data->light,
                        data->ph,
                        data->co2,
-                       data->timestamp);
+                       (unsigned long)data->timestamp);
     if(len < 0 || len >= size)
         return -1;
 
@@ -25,14 +25,23 @@ int pack_json(const sensor_data_t *data, char *buf, uint16_t size)
 int unpack_json(const char *json, sensor_data_t *out_data)
 {
     int fields;
+    unsigned long ts = 0UL;
+    char close_brace = '\0';
     sensor_data_t sensor_temp;
+
+    if (json == NULL || out_data == NULL)
+    {
+        return 0;
+    }
+
     memset(&sensor_temp, 0, sizeof(sensor_temp));
     fields = sscanf(json, "{\"temp\":%f,\"air_humi\":%f,\"soil_humi\":%f,"
-                          "\"light\":%f,\"ph\":%f,\"co2\":%hu,\"time\":%lu}",
+                          "\"light\":%f,\"ph\":%f,\"co2\":%hu,\"time\":%lu%c",
                     &sensor_temp.air_temp, &sensor_temp.air_humi, &sensor_temp.soil_humi,
-                    &sensor_temp.light, &sensor_temp.ph, &sensor_temp.co2, &sensor_temp.timestamp);
-    if(fields == 7)
+                    &sensor_temp.light, &sensor_temp.ph, &sensor_temp.co2, &ts, &close_brace);
+    if (fields == 8 && close_brace == '}')
     {
+        sensor_temp.timestamp = (uint32_t)ts;
         sensor_temp.data_valid = 1;
         *out_data = sensor_temp;
         return 1;

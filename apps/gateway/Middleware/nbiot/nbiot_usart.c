@@ -19,16 +19,25 @@ static uint8_t g_uart_tx_buf[NBIOT_UART_TX_BUF_SIZE];
  * @param       fmt: 待打印的数据
  * @retval      无
  */
-void nbiot_uart_printf(char *fmt, ...)
+void nbiot_uart_printf(const char *fmt, ...)
 {
     va_list ap;
-    uint16_t len;
+    int len;
 
     va_start(ap, fmt);
     len = vsnprintf((char *)g_uart_tx_buf, NBIOT_UART_TX_BUF_SIZE, fmt, ap);
     va_end(ap);
 
-    usart_send_bytes(g_uart_handle, g_uart_tx_buf, len);
+    if (len <= 0)
+    {
+        return;
+    }
+    if (len >= NBIOT_UART_TX_BUF_SIZE)
+    {
+        len = NBIOT_UART_TX_BUF_SIZE - 1;
+    }
+
+    usart_send_bytes(g_uart_handle, g_uart_tx_buf, (uint16_t)len);
 }
 
 /**

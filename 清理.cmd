@@ -1,55 +1,50 @@
 @echo off
+setlocal
 
-rem 设置代码页为 UTF-8
+rem 设置控制台代码页为 UTF-8，并切换到脚本所在项目根目录
 chcp 65001 >nul
+pushd "%~dp0"
 
-echo 开始清理工程
+echo ==================================================
+echo   LoRa-NB-IoT 工程临时文件清理脚本
+echo   （仅清理构建产物与 IDE/Keil 缓存，不删除源码/配置）
+echo ==================================================
 echo.
 
-echo 删除文件夹DebugConfig
+call :clean_dir "build"
+call :clean_dir "DebugConfig"
+call :clean_dir "Listings"
+call :clean_dir "Objects"
+call :clean_dir "RTE"
+call :clean_dir ".cache"
+call :clean_dir ".eide\log"
 
-if exist "DebugConfig" (
-    rem 删除 DebugConfig 文件夹及其所有内容
-    rd /s /q "DebugConfig"
-) 
-echo ok
+echo [清理文件] Keil / 调试临时文件与残留日志...
+call :clean_file "*.scvd"
+call :clean_file "*.uvguix.*"
+call :clean_file "*.uvoptx"
+call :clean_file "*.bak"
+call :clean_file "*.dep"
+call :clean_file "JLinkLog.txt"
+call :clean_file ".vscode\*.log"
+call :clean_file ".vscode\*.lock"
+call :clean_file "tests\*.exe"
+
 echo.
+echo 清理完成！（保留 common/、apps/、.eide/ 配置、.cmsis/、.pack/、docs/ 与 tests/ 源码）
+popd
+exit /b 0
 
-echo 删除文件夹Listings
-
-if exist "Listings" (
-    rem 删除 Listings 文件夹及其所有内容
-    rd /s /q "Listings"
-) 
-echo ok
-echo.
-
-echo 删除文件夹Objects
-
-if exist "Objects" (
-    rem 删除 Objects 文件夹及其所有内容
-    rd /s /q "Objects"
-) 
-echo ok
-echo.
-
-echo 删除当前文件夹下所有后缀为 .scvd 的文件
-
-if exist "*.scvd" (
-    
-    del /q *.scvd
-    
+:clean_dir
+if exist "%~1" (
+    echo [删除目录] %~1
+    rd /s /q "%~1"
 )
+exit /b 0
 
-echo 删除当前文件夹下所有后缀为 *.uvguix.* 的文件
-
-if exist "*.uvguix.*" (
-    
-    del /q *.uvguix.*
-    
+:clean_file
+if exist "%~1" (
+    echo [删除文件] %~1
+    del /q "%~1" >nul 2>&1
 )
-
-echo ok
-echo.
-
-rem pause
+exit /b 0

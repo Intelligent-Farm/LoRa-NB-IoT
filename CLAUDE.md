@@ -19,6 +19,7 @@ The project uses Embedded IDE (EIDE) with Keil AC5 toolchain and supports simult
 - **Build & flash node**: `.\flash.ps1 node` (uses `.eide/stlink-node.cfg`, expects `Cortex-M3 r2p0`)
 - **Build & flash gateway**: `.\flash.ps1 gateway` (uses `.eide/stlink-gateway.cfg`, expects `Cortex-M3 r1p1`)
 - **Build & flash both**: `.\flash.ps1 all`
+- **Host unit tests (GCC)**: `.\tests\run_tests.ps1` (tests `lora_protocol`, `nbiot_protocol`, `sensor_protocol`, `control_protocol`, and mock-UART `lora.c` / `nbiot.c` drivers)
 - **EIDE targets**: Switch between `node` and `gateway` targets in VSCode EIDE (`.eide/eide.yml`); outputs `build/<target>/IntelligentFarm.hex` and `build/<target>/IntelligentFarm.axf`.
 - **Clean Keil artifacts**: Run `清理.cmd`
 
@@ -32,7 +33,7 @@ LoRa-NB-IoT/
 │   ├── app/              # display.c/h, system_init.c/h, stm32f10x_it.c/h, stm32f10x_conf.h
 │   ├── Components/       # Shared HMI: buzzer, key, led, oled
 │   ├── Driver/           # CMSIS, std_periph_driver, BSP (adc, delay, hi2c, si2c, spi[excluded], sys, uart)
-│   ├── Middleware/       # lora (ATK-LORA-01 driver & hardened UART RX ISR)
+│   ├── Middleware/       # lora (lora_types.h, lora_protocol.c/h, lora.c/h, hardened lora_usart.c/h)
 │   ├── protocol/         # sensor_data.h, sensor_protocol.c/h, control_data.h, control_protocol.c/h
 │   └── transmission/     # transmission_types.h, lora_transmission.c/h
 ├── apps/
@@ -42,14 +43,14 @@ LoRa-NB-IoT/
 │   │   └── src/          # main_node.c, acquisition.c, control_node.c
 │   ├── gateway/
 │   │   ├── inc/          # control_gateway.h, transmission.h
-│   │   ├── Middleware/   # nbiot (GA7 AT/MQTT driver)
+│   │   ├── Middleware/   # nbiot (nbiot_types.h, nbiot_protocol.c/h, nbiot.c/h, nbiot_usart.c/h)
 │   │   ├── src/          # main_gateway.c, control_gateway.c, transmission.c
 │   │   └── transmission/ # nbiot_transmission.c/h
 │   └── actuator/         # Reserved skeleton for future actuator board (DEVICE_ACTUATOR)
 ├── Examples/             # Standalone reference demos (excluded from firmware builds)
-├── Proteus_Sim/          # Proteus simulation models and build script
 ├── .eide/                # EIDE project config & ST-Link serial configs
-└── flash.ps1             # One-click build & dual ST-Link flash script
+├── flash.ps1             # One-click build & dual ST-Link flash script
+└── 清理.cmd               # Local build/IDE cache cleanup script
 ```
 
 ## Key Data Flow

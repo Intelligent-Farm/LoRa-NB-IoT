@@ -104,7 +104,7 @@ uint8_t transmission_nbiot_send(const sensor_data_t *data)
     // 增加静态变量，每次发送累加，避免 QoS=1 队列塞满导致的超时
     static uint16_t s_mqtt_msgid = 1;
 
-    if (!data->data_valid)
+    if (data == NULL || !data->data_valid)
         return TRANS_NO_DATA;
 
     /* 已确认断链时直接返回失败，避免无意义阻塞 5s 等待 AT 超时 */
