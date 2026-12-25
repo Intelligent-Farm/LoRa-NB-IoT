@@ -15,6 +15,9 @@
 
 version: "2.1"
 options:
-    default:
+    node:
+        files: {}
+        virtualPathFiles: {}
+    gateway:
         files: {}
         virtualPathFiles: {}

@@ -5,18 +5,37 @@
             "cwd": "${workspaceRoot}",
             "type": "cortex-debug",
             "request": "launch",
-            "name": "default: OpenOCD",
+            "name": "node: OpenOCD",
             "servertype": "openocd",
             "runToEntryPoint": "main",
             "configFiles": [
-                "interface/stlink.cfg",
+                ".eide/stlink-node.cfg",
                 "target/stm32f1x.cfg"
             ],
             "loadFiles": [
-                "build/default/Lora.hex"
+                "build/node/IntelligentFarm.hex"
             ],
             "symbolFiles": [
-                "build/default/Lora.axf"
+                "build/node/IntelligentFarm.axf"
+            ],
+            "svdFile": ".pack/Keil/STM32F1xx_DFP.2.2.0/SVD/STM32F103xx.svd"
+        },
+        {
+            "cwd": "${workspaceRoot}",
+            "type": "cortex-debug",
+            "request": "launch",
+            "name": "gateway: OpenOCD",
+            "servertype": "openocd",
+            "runToEntryPoint": "main",
+            "configFiles": [
+                ".eide/stlink-gateway.cfg",
+                "target/stm32f1x.cfg"
+            ],
+            "loadFiles": [
+                "build/gateway/IntelligentFarm.hex"
+            ],
+            "symbolFiles": [
+                "build/gateway/IntelligentFarm.axf"
             ],
             "svdFile": ".pack/Keil/STM32F1xx_DFP.2.2.0/SVD/STM32F103xx.svd"
         }

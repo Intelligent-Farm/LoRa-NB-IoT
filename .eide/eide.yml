@@ -1,14 +1,11 @@
 version: "4.1"
-name: Lora
+name: IntelligentFarm
 type: ARM
 deviceName: STM32F103C8
 packDir: .pack/Keil/STM32F1xx_DFP.2.2.0
 srcDirs:
-  - Driver
-  - Components
-  - Middleware
-  - Application
-  - Examples
+  - common
+  - apps
 virtualFolder:
   name: <virtual_root>
   files: []
@@ -18,59 +15,58 @@ outDir: build
 miscInfo:
   uid: 113430a8c000083ac72f7325ae701a99
 targets:
-  default:
+  gateway:
     cppPreprocessAttrs:
       defineList:
         - STM32F10X_MD
-        - DEVICE_SENDER
+        - DEVICE_GATEWAY
       incList:
         - .
-        - Application/inc
-        - Application/data
-        - Application/Transmission
         - .cmsis/include
         - RTE/_default
-        - Driver/BSP/delay
-        - Driver/BSP/hi2c
-        - Driver/BSP/si2c
-        - Driver/BSP/spi
-        - Driver/BSP/sys
-        - Driver/BSP/uart
-        - Driver/std_periph_driver/inc
-        - Components/bh1750
-        - Components/buzzer
-        - Components/key
-        - Components/oled
-        - Components/sht30
-        - Middleware/lora
-        - Middleware/nbiot
-        - Components/led
-        - Components/sh393
-        - Components/jw01
-        - Components/ph4052
-        - Driver/BSP/adc
-        - Driver/CMSIS
+        - common/app
+        - common/protocol
+        - common/transmission
+        - common/Driver/CMSIS
+        - common/Driver/std_periph_driver/inc
+        - common/Driver/BSP/adc
+        - common/Driver/BSP/delay
+        - common/Driver/BSP/hi2c
+        - common/Driver/BSP/si2c
+        - common/Driver/BSP/sys
+        - common/Driver/BSP/uart
+        - common/Components/buzzer
+        - common/Components/key
+        - common/Components/led
+        - common/Components/oled
+        - common/Middleware/lora
+        - apps/gateway/inc
+        - apps/gateway/transmission
+        - apps/gateway/Middleware/nbiot
       libList: []
     excludeList:
-      - <virtual_root>/my_lib/atk_mw1278d_usart.c
-      - <virtual_root>/my_lib/lora.c
-      - <virtual_root>/my_lib/lora_usart.c
-      - <virtual_root>/user/demo.c
-      - <virtual_root>/lib/delay.c
-      - <virtual_root>/lib/i2c.c
-      - <virtual_root>/lib/key.c
-      - <virtual_root>/lib/led.c
-      - <virtual_root>/lib/oled.c
-      - <virtual_root>/lib/si2c.c
-      - <virtual_root>/lib/sys.c
-      - <virtual_root>/lib/usart.c
-      - <virtual_root>/std_periph_driver
-      - <virtual_root>/startup
-      - Application/src/data_acquisition_transmission.c
-      - Application/demo
-      - Driver/BSP/led
-      - Driver/CMSIS/startup
-      - Application/src/bh1750_demo.c
+      - apps/actuator
+      - common/Driver/BSP/spi
+      - common/Driver/CMSIS/startup
+      - common/Driver/std_periph_driver/src/stm32f10x_bkp.c
+      - common/Driver/std_periph_driver/src/stm32f10x_can.c
+      - common/Driver/std_periph_driver/src/stm32f10x_cec.c
+      - common/Driver/std_periph_driver/src/stm32f10x_crc.c
+      - common/Driver/std_periph_driver/src/stm32f10x_dac.c
+      - common/Driver/std_periph_driver/src/stm32f10x_dbgmcu.c
+      - common/Driver/std_periph_driver/src/stm32f10x_exti.c
+      - common/Driver/std_periph_driver/src/stm32f10x_fsmc.c
+      - common/Driver/std_periph_driver/src/stm32f10x_iwdg.c
+      - common/Driver/std_periph_driver/src/stm32f10x_rtc.c
+      - common/Driver/std_periph_driver/src/stm32f10x_sdio.c
+      - common/Driver/std_periph_driver/src/stm32f10x_spi.c
+      - common/Driver/std_periph_driver/src/stm32f10x_wwdg.c
+      - apps/node
+      - common/Driver/BSP/adc
+      - common/Driver/BSP/hi2c
+      - common/Driver/std_periph_driver/src/stm32f10x_adc.c
+      - common/Driver/std_periph_driver/src/stm32f10x_dma.c
+      - common/Driver/std_periph_driver/src/stm32f10x_i2c.c
     settings:
       debugger: cortex-debug
     toolchain: AC5
@@ -189,13 +185,194 @@ targets:
       OpenOCD:
         baseAddr: "0x08000000"
         bin: ""
-        interface: stlink
+        interface: ${workspaceFolder}/.eide/stlink-gateway
         target: stm32f1x
       STLink:
-        address: "0x8000000"
+        address: "0x08000000"
         bin: ""
         elFile: None
-        optionBytes: .eide/default.st.option.bytes.ini
+        optionBytes: .eide/gateway.st.option.bytes.ini
+        otherCmds: ""
+        proType: SWD
+        resetMode: default
+        runAfterProgram: true
+        speed: 4000
+    uploader: OpenOCD
+  node:
+    cppPreprocessAttrs:
+      defineList:
+        - STM32F10X_MD
+        - DEVICE_NODE
+      incList:
+        - .
+        - .cmsis/include
+        - RTE/_default
+        - common/app
+        - common/protocol
+        - common/transmission
+        - common/Driver/CMSIS
+        - common/Driver/std_periph_driver/inc
+        - common/Driver/BSP/adc
+        - common/Driver/BSP/delay
+        - common/Driver/BSP/hi2c
+        - common/Driver/BSP/si2c
+        - common/Driver/BSP/sys
+        - common/Driver/BSP/uart
+        - common/Components/buzzer
+        - common/Components/key
+        - common/Components/led
+        - common/Components/oled
+        - common/Middleware/lora
+        - apps/node/inc
+        - apps/node/sensors/bh1750
+        - apps/node/sensors/jw01
+        - apps/node/sensors/ph4052
+        - apps/node/sensors/sh393
+        - apps/node/sensors/sht30
+      libList: []
+    excludeList:
+      - apps/actuator
+      - common/Driver/BSP/spi
+      - common/Driver/CMSIS/startup
+      - common/Driver/std_periph_driver/src/stm32f10x_bkp.c
+      - common/Driver/std_periph_driver/src/stm32f10x_can.c
+      - common/Driver/std_periph_driver/src/stm32f10x_cec.c
+      - common/Driver/std_periph_driver/src/stm32f10x_crc.c
+      - common/Driver/std_periph_driver/src/stm32f10x_dac.c
+      - common/Driver/std_periph_driver/src/stm32f10x_dbgmcu.c
+      - common/Driver/std_periph_driver/src/stm32f10x_exti.c
+      - common/Driver/std_periph_driver/src/stm32f10x_fsmc.c
+      - common/Driver/std_periph_driver/src/stm32f10x_iwdg.c
+      - common/Driver/std_periph_driver/src/stm32f10x_rtc.c
+      - common/Driver/std_periph_driver/src/stm32f10x_sdio.c
+      - common/Driver/std_periph_driver/src/stm32f10x_spi.c
+      - common/Driver/std_periph_driver/src/stm32f10x_wwdg.c
+      - apps/gateway
+    settings:
+      debugger: cortex-debug
+    toolchain: AC5
+    toolchainConfigMap:
+      AC5:
+        archExtensions: ""
+        cpuType: Cortex-M3
+        floatingPointHardware: none
+        options:
+          version: 4
+          afterBuildTasks: []
+          asm-compiler: {}
+          beforeBuildTasks: []
+          c/cpp-compiler:
+            CXX_FLAGS: --no-multibyte-chars
+            C_FLAGS: --no-multibyte-chars
+            c99-mode: true
+            gnu-extensions: true
+            one-elf-section-per-function: true
+            optimization: level-0
+            warnings: all-warnings
+          global:
+            output-debug-info: enable
+            use-microLIB: true
+          linker:
+            $outputTaskExcludes:
+              - .bin
+            output-format: elf
+            ro-base: "0x08000000"
+            rw-base: "0x20000000"
+        scatterFilePath: ""
+        storageLayout:
+          RAM:
+            - id: 1
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: RAM
+            - id: 2
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: RAM
+            - id: 3
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: RAM
+            - id: 1
+              isChecked: true
+              mem:
+                size: "0x5000"
+                startAddr: "0x20000000"
+              noInit: false
+              tag: IRAM
+            - id: 2
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: IRAM
+          ROM:
+            - id: 1
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: ROM
+            - id: 2
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: ROM
+            - id: 3
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: ROM
+            - id: 1
+              isChecked: true
+              isStartup: true
+              mem:
+                size: "0x10000"
+                startAddr: "0x8000000"
+              tag: IROM
+            - id: 2
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: IROM
+        useCustomScatterFile: false
+    uploadConfigMap:
+      JLink:
+        baseAddr: ""
+        bin: ""
+        cpuInfo:
+          cpuName: "null"
+          vendor: "null"
+        otherCmds: ""
+        proType: 1
+        speed: 8000
+      OpenOCD:
+        baseAddr: "0x08000000"
+        bin: ""
+        interface: ${workspaceFolder}/.eide/stlink-node
+        target: stm32f1x
+      STLink:
+        address: "0x08000000"
+        bin: ""
+        elFile: None
+        optionBytes: .eide/node.st.option.bytes.ini
         otherCmds: ""
         proType: SWD
         resetMode: default

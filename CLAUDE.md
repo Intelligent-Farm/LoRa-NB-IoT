@@ -4,105 +4,93 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is an STM32F103C8T6-based agricultural monitoring system using LoRa for inter-node communication and NB-IoT for cloud data transmission. The system collects environmental data from multiple sensors (temperature, humidity, light, CO2, soil moisture, pH) and transmits it via a two-tier architecture:
+This is an STM32F103C8T6-based agricultural monitoring system using LoRa for inter-node communication and NB-IoT for cloud data transmission. The codebase uses a **shared-core + per-role application** layout:
 
-- **Sender nodes**: Collect sensor data and broadcast via LoRa
-- **Receiver/Gateway**: Receives LoRa data, adds timestamps via NB-IoT, and forwards to cloud via MQTT
+- **`common/`**: Shared HAL/Driver, UI/HMI components (`oled`, `key`, `led`, `buzzer`), LoRa middleware (`common/Middleware/lora`), shared JSON protocols (`sensor_protocol`, `control_protocol`), `lora_transmission`, `display`, and `system_common_init`.
+- **`apps/node/`** (`DEVICE_NODE`): Sensor collection node (`main_node.c`, `acquisition`, 5 sensor drivers, `control_node`).
+- **`apps/gateway/`** (`DEVICE_GATEWAY`): Gateway (`main_gateway.c`, NB-IoT middleware, `nbiot_transmission`, `transmission`, `control_gateway`).
+- **`apps/actuator/`** (`DEVICE_ACTUATOR`, reserved skeleton): Placeholder for the upcoming third STM32 + LoRa command actuator board (excluded from `node` and `gateway` builds; LoRa directed mode `LORA_TMODE_DT` is deferred to Step 2).
 
 ## Build and Flash
 
-The project uses Embedded IDE (EIDE) with Keil AC5 toolchain. Build commands:
+The project uses Embedded IDE (EIDE) with Keil AC5 toolchain and supports simultaneous dual ST-Link flashing via `flash.ps1`:
 
-- **Build**: Use EIDE extension in VSCode or the `eide.yml` configuration
-- **Flash**: Use OpenOCD (ST-Link) with target `stm32f1x`, interface `stlink`, base address `0x08000000`
-- **Clean**: Run `清理.cmd` (clean.cmd) for build artifacts cleanup
+- **Build only (both targets)**: `.\flash.ps1 all -BuildOnly` (add `-Clean` for a clean rebuild)
+- **Build & flash node**: `.\flash.ps1 node` (uses `.eide/stlink-node.cfg`, expects `Cortex-M3 r2p0`)
+- **Build & flash gateway**: `.\flash.ps1 gateway` (uses `.eide/stlink-gateway.cfg`, expects `Cortex-M3 r1p1`)
+- **Build & flash both**: `.\flash.ps1 all`
+- **EIDE targets**: Switch between `node` and `gateway` targets in VSCode EIDE (`.eide/eide.yml`); outputs `build/<target>/IntelligentFarm.hex` and `build/<target>/IntelligentFarm.axf`.
+- **Clean Keil artifacts**: Run `清理.cmd`
 
-No standard test commands exist - hardware testing required on STM32 board.
+Each target compiles only `common/` plus its own `apps/<role>/` directory and the STM32 StdPeriph modules it uses (excluding the other role, `apps/actuator/`, `Examples/`, unused BSP `spi/`, and unused StdPeriph modules).
 
-## Code Architecture
-
-### Device Selection via Compile Flags
-
-Edit `main.c` to select device type:
-
-```c
-#define DEVICE_SENDER      // Lora发送端
-//#define DEVICE_RECEIVER   // Lora接收端/NB-Iot发送端
-```
-
-### Directory Structure
+## Directory Structure
 
 ```
 LoRa-NB-IoT/
-├── Application/       # Application layer (main logic)
-│   ├── src/          # main.c, acquisition.c, transmission.c, display.c
-│   └── inc/          # Application headers
-├── Components/       # Sensor and peripheral drivers
-│   ├── sht30/       # Temperature/humidity (I2C)
-│   ├── bh1750/      # Light sensor (I2C)
-│   ├── sh393/       # Soil moisture (ADC)
-│   ├── jw01/        # CO2 sensor (UART)
-│   ├── ph4052/      # pH sensor (ADC)
-│   ├── oled/        # Display (I2C/SPI)
-│   ├── key/         # Button input
-│   ├── led/         # LED indicators
-│   └── buzzer/      # Audio feedback
-├── Middleware/       # Communication modules
-│   ├── lora/        # LoRa radio (ATK-LORA-01 via AT commands)
-│   └── nbiot/       # NB-IoT (MQTT over TCP)
-└── Driver/           # Hardware abstraction
-    ├── BSP/         # Board support (delay, I2C, SPI, UART, ADC, sys)
-    └── std_periph_driver/  # STM32F10x standard peripheral library
+├── common/
+│   ├── app/              # display.c/h, system_init.c/h, stm32f10x_it.c/h, stm32f10x_conf.h
+│   ├── Components/       # Shared HMI: buzzer, key, led, oled
+│   ├── Driver/           # CMSIS, std_periph_driver, BSP (adc, delay, hi2c, si2c, spi[excluded], sys, uart)
+│   ├── Middleware/       # lora (ATK-LORA-01 driver & hardened UART RX ISR)
+│   ├── protocol/         # sensor_data.h, sensor_protocol.c/h, control_data.h, control_protocol.c/h
+│   └── transmission/     # transmission_types.h, lora_transmission.c/h
+├── apps/
+│   ├── node/
+│   │   ├── inc/          # acquisition.h, control_node.h
+│   │   ├── sensors/      # bh1750, jw01, ph4052, sh393, sht30
+│   │   └── src/          # main_node.c, acquisition.c, control_node.c
+│   ├── gateway/
+│   │   ├── inc/          # control_gateway.h, transmission.h
+│   │   ├── Middleware/   # nbiot (GA7 AT/MQTT driver)
+│   │   ├── src/          # main_gateway.c, control_gateway.c, transmission.c
+│   │   └── transmission/ # nbiot_transmission.c/h
+│   └── actuator/         # Reserved skeleton for future actuator board (DEVICE_ACTUATOR)
+├── Examples/             # Standalone reference demos (excluded from firmware builds)
+├── Proteus_Sim/          # Proteus simulation models and build script
+├── .eide/                # EIDE project config & ST-Link serial configs
+└── flash.ps1             # One-click build & dual ST-Link flash script
 ```
 
-### Key Data Flow
+## Key Data Flow
 
-1. **Acquisition Layer** (`acquisition.c`):
-   - Polls all sensors via `acquisition_poll()`
-   - Caches data in `sensor_data_t` struct
-   - Provides read-only access via `acquisition_read()`
+1. **Acquisition (`apps/node/src/acquisition.c`)**:
+   - Polls all 5 sensors via `acquisition_poll()`, caches into `sensor_data_t`, exposes `acquisition_read()`.
+2. **LoRa Transmission (`common/transmission/lora_transmission.c`)**:
+   - Currently runs in transparent transmission mode (`LORA_TMODE_TT`).
+   - `transmission_lora_send()` / `transmission_lora_receive()` for sensor JSON; `transmission_lora_send_control()` / `transmission_lora_receive_control()` for control JSON (with leading/trailing whitespace trimming and non-`{` noise filtering).
+3. **NB-IoT Transmission (`apps/gateway/transmission/nbiot_transmission.c`)**:
+   - Publishes sensor JSON to `farm/sensor/collect`, subscribes to `farm/control/set`, supports `transmission_nbiot_maintain()` auto-reconnect and throttled CSQ queries.
+4. **Control Flow**:
+   - Gateway (`apps/gateway/src/control_gateway.c`): `control_gateway_poll()` receives MQTT control commands and forwards them over LoRa.
+   - Node (`apps/node/src/control_node.c`): `control_node_poll()` receives LoRa control commands and toggles PC13 LED (to be migrated to `apps/actuator/` in Step 2).
+5. **Display (`common/app/display.c`)**:
+   - Multi-page OLED UI (`PAGE_ENV`, `PAGE_SOIL`, `PAGE_COMM`) with change thresholds and timed error banner auto-recovery.
 
-2. **Transmission Layer** (`transmission.c`):
-   - LoRa send/receive via `transmission_lora_send()` and `transmission_receive()`
-   - NB-IoT MQTT publish via `transmission_nbiot_send()`
-   - JSON serialization for cloud format
-   - `get_comm_status()` provides module status (throttled to 10s interval)
+## Communication Protocol
 
-3. **Display Layer** (`display.c`):
-   - OLED UI updates via `display_sensor_data()`
-
-### Communication Protocol
-
-JSON format for all transmissions:
+Sensor JSON:
 ```json
 {"temp":25.5,"air_humi":60.2,"soil_humi":45.3,"light":500.0,"ph":6.8,"co2":400,"time":1234567890}
 ```
 
-- LoRa: Uses ATK-LORA-01 module in transparent transmission mode
-- NB-IoT: GA7 module with MQTT broker at 82.157.129.239:1883, topic `farm/sensor/collect`
+Control JSON:
+```json
+{"device":"fan","state":1}
+```
 
-### Hardware Constraints
+## Hardware Constraints
 
-- LoRa aux pin: PA8
-- LoRa MD0 (config mode): PB15
-- NB-IoT uses separate UART with frame-based RX parsing
-- Main loop uses `__WFI()` for power savings
+- LoRa AUX: PA8, LoRa MD0: PB15
+- PC13 is onboard LED on `node`, but powers NB-IoT module on `gateway` (never call `led_set()` in gateway loop).
+- Main loops use `__WFI()` for power savings; SysTick 1ms ISR latches key events via `key_tick_1ms()`.
 
 ## Code Style
 
 Follow `注释风格规范.md`:
 
-- **Doxygen comments** for all functions: `@brief`, `@param`, `@retval`
+- **Doxygen comments** for functions: `@brief`, `@param`, `@retval`
 - **Chinese language** for comments
-- **File headers** with @file, @brief, @author, @date, @version
+- **File headers** with `@file`, `@brief`
 - **4-space indentation**
-- Use .clang-format for automatic formatting
-
-## Error Handling
-
-Common error codes:
-- `ACQ_OK`, `ACQ_ERROR`, `ACQ_NO_DATA` (acquisition)
-- `TRANS_OK`, `TRANS_BUSY`, `TRANS_ERROR`, `TRUNCATED` (transmission)
-- `SHT30_EOK`, `BH1750_EOK`, `JW01_EOK`, `SH393_EOK`, `PH4052_EOK` (sensors)
-
-Modules use OLED display + buzzer feedback for initialization status.
+- Use `.clang-format` for automatic formatting
