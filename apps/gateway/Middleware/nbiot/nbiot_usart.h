@@ -28,7 +28,7 @@
 #define NBIOT_TIM_IRQn                    TIM3_IRQn
 #define NBIOT_TIM_IRQHandler              TIM3_IRQHandler
 #define NBIOT_TIM_CLK_ENABLE()            do{ RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM3, ENABLE); }while(0)
-#define NBIOT_TIM_PRESCALER               7200   /* 根据系统时钟调整，用于产生1ms基准 */
+#define NBIOT_TIM_PRESCALER               7200   /* 72MHz/7200 = 10kHz（0.1ms 计数步进） */
 
 /* ===================== 串口缓冲宏定义 ===================== */
 #define NBIOT_UART_RX_BUF_SIZE            512    /* 串口接收缓冲大小 */
