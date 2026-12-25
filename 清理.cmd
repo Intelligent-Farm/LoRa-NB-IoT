@@ -31,7 +31,7 @@ call :clean_file ".vscode\*.lock"
 call :clean_file "tests\*.exe"
 
 echo.
-echo 清理完成！（保留 common/、apps/、.eide/ 配置、.cmsis/、.pack/、docs/ 与 tests/ 源码）
+echo 清理完成！（保留 third_party/、bsp/、drivers/、services/、apps/、.eide/ 配置、.cmsis/、.pack/、docs/ 与 tests/ 源码）
 popd
 exit /b 0
 

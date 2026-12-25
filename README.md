@@ -9,23 +9,27 @@
 
 #### 软件架构
 
-固件采用“公共内核 + 按角色拆分应用”的分层结构：
+固件采用标准嵌入式 **5 层架构**（`third_party` → `bsp` → `drivers` → `services` → `apps`）：
 
 ```text
 LoRa-NB-IoT/
-├── common/         # 多角色共用底层（Driver、OLED/按键/蜂鸣器/LED、LoRa驱动与传输、协议编解码、显示与系统初始化）
-├── apps/
-│   ├── node/       # 采集节点（DEVICE_NODE）：main_node.c、传感器采集与5路传感器驱动、节点下行控制
-│   ├── gateway/    # 网关端（DEVICE_GATEWAY）：main_gateway.c、NB-IoT驱动与传输、网关状态与下行转发
-│   └── actuator/   # 执行器节点（DEVICE_ACTUATOR，预留骨架）：待第三块板卡到位后接入定向LoRa控制
-├── Examples/       # 独立参考例程（默认不参与固件编译）
-└── flash.ps1       # 一键编译与双 ST-Link 序列号自动烧录脚本
+├── third_party/    # L1 厂商/第三方库：CMSIS 与 STM32F10x StdPeriph
+├── bsp/            # L2 片上外设 BSP：adc、delay、hi2c、si2c、sys、uart
+├── drivers/        # L3 外设与通信驱动：hmi(oled/key/led/buzzer)、sensors(5路传感器)、actuators(预留)、comm(lora/nbiot)
+├── services/       # L4 协议与服务层：protocol(JSON编解码)、transport(LoRa/NB-IoT传输)、ui(OLED基础框架)、system(系统初始化与中断)
+├── apps/           # L5 按角色对称拆分的应用层（仅 inc/ + src/）
+│   ├── node/       #   采集节点（DEVICE_NODE）：main_node、acquisition、control_node、display_node
+│   ├── gateway/    #   网关端（DEVICE_GATEWAY）：main_gateway、transmission、control_gateway、display_gateway
+│   └── actuator/   #   执行器节点（DEVICE_ACTUATOR，预留骨架）：main_actuator、control_actuator、display_actuator
+├── flash.ps1       # 一键编译、同步 EIDE 配置与双 ST-Link 自动烧录脚本
+└── 清理.cmd         # 工程构建产物与 IDE 缓存清理脚本
 ```
 
 常用构建与烧录命令（PowerShell）：
 
 ```powershell
 .\flash.ps1 all -BuildOnly   # 仅编译 node 与 gateway
+.\flash.ps1 -SyncEide        # 将 flash.ps1 配置同步写入 .eide/eide.yml
 .\flash.ps1 node             # 编译并烧录采集节点
 .\flash.ps1 gateway          # 编译并烧录网关端
 .\flash.ps1 all              # 依次编译并烧录双板

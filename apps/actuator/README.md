@@ -10,7 +10,7 @@
 
 ## 后续接入计划（第二步：第三块板卡到位后）
 
-1. 在 `common/transmission/lora_transmission.*` 中切换 LoRa 为定向传输模式（`LORA_TMODE_DT`），为 `gateway`、`node`、`actuator` 分配独立地址与信道策略。
-2. 在 `apps/actuator/src/control_actuator.c` 中实现各外设（风扇、水泵、补光灯、电磁阀、继电器）的 GPIO/PWM 输出驱动。
-3. 在 `.eide/eide.yml`、`.eide/env.ini`、`.eide/files.options.yml`、`.eide/stlink-actuator.cfg`、`.vscode/launch.json` 与 `flash.ps1` 中新增 `actuator` 目标及对应的 ST-Link 序列号绑定。
+1. 在 `services/transport/lora_transmission.*`（以及 `drivers/comm/lora/`）中切换 LoRa 为定向传输模式（`LORA_TMODE_DT` 或 E22 定点模式），为 `gateway`、`node`、`actuator` 分配独立地址与信道策略。
+2. 在 `drivers/actuators/` 中实现各外设（风扇、水泵、补光灯、电磁阀、继电器）的底层 GPIO/PWM 输出驱动，并在 `apps/actuator/src/control_actuator.c` 中完成命令调度。
+3. 在 `flash.ps1` 中新增 `actuator` 目标及对应的 ST-Link 序列号绑定，执行 `.\flash.ps1 -SyncEide` 自动同步 `.eide/eide.yml`，并补充 `.eide/env.ini`、`.eide/files.options.yml`、`.eide/stlink-actuator.cfg` 与 `.vscode/launch.json`。
 4. 将下行控制执行从 `apps/node` 迁移至 `apps/actuator`。

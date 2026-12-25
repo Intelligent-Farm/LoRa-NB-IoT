@@ -6,7 +6,7 @@
 #include "system_init.h"
 #include "key.h"
 #include "buzzer.h"
-#include "display.h"
+#include "display_gateway.h"
 #include "transmission.h"
 #include "control_gateway.h"
 #include "lora_transmission.h"
@@ -56,7 +56,7 @@ int main(void)
         if (lora_recv_status == TRANS_RECV_OK)
         {
             /* 收到新数据，刷新屏幕并鸣响蜂鸣器 */
-            display_sensor_data(&display_data, &comm_status, key_val);
+            display_gateway_update(&display_data, &comm_status, key_val);
             buzzer_beep_scene(BUZZER_SCENE_OK, BUZZER_MODE_INTERMITTENT, BUZZER_RHYTHM_FAST, 200);
 
             /* 获取真实世界时间 (Unix时间戳)，打上时标用于云端数据库入库 */
@@ -80,7 +80,7 @@ int main(void)
         else
         {
             /* 4. 无新数据时，仅刷新 UI 的通信信号状态和按键响应 */
-            display_sensor_data(&display_data, &comm_status, key_val);
+            display_gateway_update(&display_data, &comm_status, key_val);
         }
 
         /* 处理查询/上传期间缓存的指令，或重试 LoRa 忙时未发出的指令。 */

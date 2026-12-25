@@ -7,7 +7,7 @@
 #include "delay.h"
 #include "key.h"
 #include "buzzer.h"
-#include "display.h"
+#include "display_node.h"
 #include "acquisition.h"
 #include "control_node.h"
 #include "lora_transmission.h"
@@ -30,7 +30,7 @@ int main(void)
 
     /* ─── 运行状态变量 ─── */
     sensor_data_t local_data = {0};
-    comm_status_t comm_status = {0};
+    node_display_status_t node_status = {0};
 
     /* 调度器时间锚点 (单位: 毫秒) */
     uint32_t last_collect_ms = 0;
@@ -81,6 +81,7 @@ int main(void)
 
                 if (lora_send_status == TRANS_OK)
                 {
+                    node_status.tx_count++;
                     buzzer_beep_scene(BUZZER_SCENE_OK, BUZZER_MODE_INTERMITTENT, BUZZER_RHYTHM_FAST, 200);
                 }
                 else if (lora_send_status == TRANS_TRUNCATED)
@@ -90,8 +91,10 @@ int main(void)
             }
         }
 
-        /* 4. 更新 OLED UI 显示 */
-        display_sensor_data(&local_data, &comm_status, key_val);
+        /* 4. 更新采集端专属 OLED UI 显示（不含 NB-IoT 信息） */
+        node_status.lora_ready = transmission_lora_is_ready();
+        node_status.sensor_valid = local_data.data_valid;
+        display_node_update(&local_data, &node_status, key_val);
 
         /* 休眠等待硬件中断唤醒，极大降低传感器节点功耗 */
         __WFI();

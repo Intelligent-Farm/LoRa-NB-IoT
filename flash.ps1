@@ -28,7 +28,7 @@ $ProjectName = 'IntelligentFarm'
 $DeviceName = 'STM32F103C8'
 $PackDir = '.pack/Keil/STM32F1xx_DFP.2.2.0'
 $OutDirRoot = 'build'
-$SrcDirs = @('common', 'apps')
+$SrcDirs = @('third_party', 'bsp', 'drivers', 'services', 'apps')
 $EideUid = '113430a8c000083ac72f7325ae701a99'
 $CommonDefines = @('STM32F10X_MD')
 
@@ -65,41 +65,41 @@ $CommonIncDirs = @(
     '.',
     '.cmsis/include',
     'RTE/_default',
-    'common/app',
-    'common/protocol',
-    'common/transmission',
-    'common/Driver/CMSIS',
-    'common/Driver/std_periph_driver/inc',
-    'common/Driver/BSP/adc',
-    'common/Driver/BSP/delay',
-    'common/Driver/BSP/hi2c',
-    'common/Driver/BSP/si2c',
-    'common/Driver/BSP/sys',
-    'common/Driver/BSP/uart',
-    'common/Components/buzzer',
-    'common/Components/key',
-    'common/Components/led',
-    'common/Components/oled',
-    'common/Middleware/lora'
+    'third_party/cmsis',
+    'third_party/stm32f10x_stdperiph/inc',
+    'bsp/adc',
+    'bsp/delay',
+    'bsp/hi2c',
+    'bsp/si2c',
+    'bsp/sys',
+    'bsp/uart',
+    'drivers/hmi/buzzer',
+    'drivers/hmi/key',
+    'drivers/hmi/led',
+    'drivers/hmi/oled',
+    'drivers/comm/lora',
+    'services/protocol',
+    'services/transport',
+    'services/ui',
+    'services/system'
 )
 
 $CommonExcludes = @(
     'apps/actuator',
-    'common/Driver/BSP/spi',
-    'common/Driver/CMSIS/startup',
-    'common/Driver/std_periph_driver/src/stm32f10x_bkp.c',
-    'common/Driver/std_periph_driver/src/stm32f10x_can.c',
-    'common/Driver/std_periph_driver/src/stm32f10x_cec.c',
-    'common/Driver/std_periph_driver/src/stm32f10x_crc.c',
-    'common/Driver/std_periph_driver/src/stm32f10x_dac.c',
-    'common/Driver/std_periph_driver/src/stm32f10x_dbgmcu.c',
-    'common/Driver/std_periph_driver/src/stm32f10x_exti.c',
-    'common/Driver/std_periph_driver/src/stm32f10x_fsmc.c',
-    'common/Driver/std_periph_driver/src/stm32f10x_iwdg.c',
-    'common/Driver/std_periph_driver/src/stm32f10x_rtc.c',
-    'common/Driver/std_periph_driver/src/stm32f10x_sdio.c',
-    'common/Driver/std_periph_driver/src/stm32f10x_spi.c',
-    'common/Driver/std_periph_driver/src/stm32f10x_wwdg.c'
+    'drivers/actuators',
+    'third_party/stm32f10x_stdperiph/src/stm32f10x_bkp.c',
+    'third_party/stm32f10x_stdperiph/src/stm32f10x_can.c',
+    'third_party/stm32f10x_stdperiph/src/stm32f10x_cec.c',
+    'third_party/stm32f10x_stdperiph/src/stm32f10x_crc.c',
+    'third_party/stm32f10x_stdperiph/src/stm32f10x_dac.c',
+    'third_party/stm32f10x_stdperiph/src/stm32f10x_dbgmcu.c',
+    'third_party/stm32f10x_stdperiph/src/stm32f10x_exti.c',
+    'third_party/stm32f10x_stdperiph/src/stm32f10x_fsmc.c',
+    'third_party/stm32f10x_stdperiph/src/stm32f10x_iwdg.c',
+    'third_party/stm32f10x_stdperiph/src/stm32f10x_rtc.c',
+    'third_party/stm32f10x_stdperiph/src/stm32f10x_sdio.c',
+    'third_party/stm32f10x_stdperiph/src/stm32f10x_spi.c',
+    'third_party/stm32f10x_stdperiph/src/stm32f10x_wwdg.c'
 )
 
 $TargetMap = [ordered]@{
@@ -110,14 +110,16 @@ $TargetMap = [ordered]@{
         ExpectedCpu = 'Cortex-M3 r2p0'
         IncDirs     = @(
             'apps/node/inc',
-            'apps/node/sensors/bh1750',
-            'apps/node/sensors/jw01',
-            'apps/node/sensors/ph4052',
-            'apps/node/sensors/sh393',
-            'apps/node/sensors/sht30'
+            'drivers/sensors/bh1750',
+            'drivers/sensors/jw01',
+            'drivers/sensors/ph4052',
+            'drivers/sensors/sh393',
+            'drivers/sensors/sht30'
         )
         Excludes    = @(
-            'apps/gateway'
+            'apps/gateway',
+            'drivers/comm/nbiot',
+            'services/transport/nbiot_transmission.c'
         )
     }
     gateway = [ordered]@{
@@ -127,16 +129,16 @@ $TargetMap = [ordered]@{
         ExpectedCpu = 'Cortex-M3 r1p1'
         IncDirs     = @(
             'apps/gateway/inc',
-            'apps/gateway/transmission',
-            'apps/gateway/Middleware/nbiot'
+            'drivers/comm/nbiot'
         )
         Excludes    = @(
             'apps/node',
-            'common/Driver/BSP/adc',
-            'common/Driver/BSP/hi2c',
-            'common/Driver/std_periph_driver/src/stm32f10x_adc.c',
-            'common/Driver/std_periph_driver/src/stm32f10x_dma.c',
-            'common/Driver/std_periph_driver/src/stm32f10x_i2c.c'
+            'drivers/sensors',
+            'bsp/adc',
+            'bsp/hi2c',
+            'third_party/stm32f10x_stdperiph/src/stm32f10x_adc.c',
+            'third_party/stm32f10x_stdperiph/src/stm32f10x_dma.c',
+            'third_party/stm32f10x_stdperiph/src/stm32f10x_i2c.c'
         )
     }
 }
@@ -581,7 +583,7 @@ LR_IROM1 $romStartSct $romSizeSct {
     # 始终按当前目标与项目结构重新生成干净的 builder.params，避免旧构建或其他目标残留字段污染
     $cfg = New-DefaultBuilderParams -Name $Name -EideExtDir $EideExtDir
 
-    # 按目标扫描 common/ 与 apps/ 源码列表（与 .eide/eide.yml 保持一致）
+    # 按目标扫描 5 层源码目录（third_party/bsp/drivers/services/apps，与 .eide/eide.yml 保持一致）
     $excludes = @(($CommonExcludes + $Info.Excludes) | ForEach-Object { $_.TrimEnd('/') })
     $sources = New-Object System.Collections.Generic.List[string]
     foreach ($dir in $SrcDirs) {

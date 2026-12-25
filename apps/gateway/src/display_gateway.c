@@ -1,0 +1,120 @@
+/**
+ * @file    display_gateway.c
+ * @brief   网关端（DEVICE_GATEWAY）专属 OLED 显示实现
+ */
+#include "display_gateway.h"
+
+static sensor_data_t s_last_data = {0};
+static comm_status_t s_last_comm = {0};
+
+static gateway_display_page_t s_last_page = GATEWAY_PAGE_ENV;
+static gateway_display_page_t s_current_page = GATEWAY_PAGE_COMM;
+static uint8_t s_first_call = 1U;
+
+/**
+ * @brief   刷新网关端 OLED 多页面显示（环境 / 土壤 / 网关联网状态）
+ * @param   data      : 最近收到的节点传感器数据指针（可为 NULL）
+ * @param   comm      : 网关 LoRa / NB-IoT 通信状态指针（可为 NULL）
+ * @param   key_value : 当前按键事件
+ */
+void display_gateway_update(const sensor_data_t *data, const comm_status_t *comm,
+                            uint8_t key_value)
+{
+    uint8_t key_switched = 0U;
+    uint8_t need_refresh = 0U;
+
+    /* 按键切页可立即退出错误提示 */
+    if (key_value == KEY1_PRES)
+    {
+        s_current_page = (gateway_display_page_t)((s_current_page + 1U) % 3U);
+        key_switched = 1U;
+    }
+
+    if (display_error_is_holding(key_switched))
+    {
+        return;
+    }
+
+    if (s_first_call || display_take_force_refresh() || s_current_page != s_last_page)
+    {
+        need_refresh = 1U;
+        s_first_call = 0U;
+    }
+    else
+    {
+        switch (s_current_page)
+        {
+            case GATEWAY_PAGE_ENV:
+                need_refresh = display_env_data_changed(data, &s_last_data);
+                break;
+
+            case GATEWAY_PAGE_SOIL:
+                need_refresh = display_soil_data_changed(data, &s_last_data);
+                break;
+
+            case GATEWAY_PAGE_COMM:
+                if (comm != NULL &&
+                    (comm->lora_ready != s_last_comm.lora_ready ||
+                     comm->nbiot_connected != s_last_comm.nbiot_connected ||
+                     comm->nbiot_rssi != s_last_comm.nbiot_rssi))
+                {
+                    need_refresh = 1U;
+                }
+                break;
+
+            default:
+                break;
+        }
+    }
+
+    if (!need_refresh)
+    {
+        return;
+    }
+
+    if (data != NULL)
+    {
+        s_last_data = *data;
+    }
+    if (comm != NULL)
+    {
+        s_last_comm = *comm;
+    }
+    s_last_page = s_current_page;
+
+    switch (s_current_page)
+    {
+        case GATEWAY_PAGE_ENV:
+            display_draw_env_page(data);
+            break;
+
+        case GATEWAY_PAGE_SOIL:
+            display_draw_soil_page(data);
+            break;
+
+        case GATEWAY_PAGE_COMM:
+            display_draw_header(16, "Gateway [3/3]");
+            if (comm != NULL)
+            {
+                oled_set_cursor(&oled, 0, 30);
+                oled_printf(&oled, "LoRa: %s", comm->lora_ready ? "Ready" : "Busy");
+                oled_set_cursor(&oled, 0, 46);
+                oled_printf(&oled, "NB-IoT: %s", comm->nbiot_connected ? "Connected" : "Disconn");
+                oled_set_cursor(&oled, 0, 62);
+                oled_printf(&oled, "NB CSQ: %d", (int)comm->nbiot_rssi);
+            }
+            else
+            {
+                oled_set_cursor(&oled, 0, 36);
+                oled_draw_string(&oled, "LoRa: ?");
+                oled_set_cursor(&oled, 0, 58);
+                oled_draw_string(&oled, "NB-IoT: ?");
+            }
+            break;
+
+        default:
+            break;
+    }
+
+    oled_send_buffer(&oled);
+}

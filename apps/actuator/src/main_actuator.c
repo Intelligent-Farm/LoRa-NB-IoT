@@ -4,8 +4,9 @@
  */
 #include "stm32f10x.h"
 #include "system_init.h"
+#include "key.h"
 #include "buzzer.h"
-#include "display.h"
+#include "display_actuator.h"
 #include "lora_transmission.h"
 #include "control_actuator.h"
 
@@ -15,6 +16,8 @@
 
 int main(void)
 {
+    actuator_display_status_t act_status = {0};
+
     system_common_init();
 
     transmission_lora_init();
@@ -25,10 +28,14 @@ int main(void)
 
     while (1)
     {
+        uint8_t key_val = key_pop_event();
+
         if (control_actuator_poll() == TRANS_ERROR)
             display_error("Control error");
 
-        /* TODO(Step 2): 补充执行器状态 OLED 显示与可选 ACK 回传 */
+        /* TODO(Step 2): 同步实际执行器状态与 ACK 回传 */
+        act_status.lora_ready = transmission_lora_is_ready();
+        display_actuator_update(&act_status, key_val);
         __WFI();
     }
 }
