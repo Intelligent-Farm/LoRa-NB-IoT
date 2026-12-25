@@ -4,6 +4,7 @@
  * @note    AT 指令序列化与响应解析已解耦至 lora_protocol.c
  */
 #include "lora.h"
+#include "iwdg.h"
 
 /* ==================== 内部辅助函数 ==================== */
 
@@ -151,6 +152,7 @@ uint8_t lora_send_at_cmd(const char *cmd, const char *ack, uint32_t timeout)
             }
         }
         timeout--;
+        iwdg_feed();
         delay_ms(1);
     }
 

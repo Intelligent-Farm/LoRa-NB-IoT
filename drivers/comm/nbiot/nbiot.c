@@ -4,6 +4,7 @@
  * @note    AT 指令序列化与响应/URC 反序列化已解耦至 nbiot_protocol.c
  */
 #include "nbiot.h"
+#include "iwdg.h"
 
 /* ==================== 内部常量与模块状态 ==================== */
 
@@ -158,6 +159,7 @@ static uint8_t nbiot_send_and_wait(const char *cmd, uint32_t timeout_ms,
             }
         }
         timeout_ms--;
+        iwdg_feed();
         delay_ms(1);
     }
 
@@ -411,10 +413,13 @@ uint8_t nbiot_init(uint32_t baudrate)
     nbiot_hw_init();
 
     /* 硬件复位模块并等待启动稳定 */
+    iwdg_feed();
     NBIOT_RESET(0);
     delay_ms(300);
     NBIOT_RESET(1);
+    iwdg_feed();
     delay_ms(2000);
+    iwdg_feed();
 
     nbiot_uart_init(baudrate);
     if (nbiot_at_test() != NBIOT_EOK)

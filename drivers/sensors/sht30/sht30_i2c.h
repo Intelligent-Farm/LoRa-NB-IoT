@@ -43,6 +43,7 @@
 /* ==================== 对外接口 ==================== */
 
 void sht30_i2c_init(uint32_t clock_speed);
+void sht30_i2c_recover(void);
 int sht30_i2c_write_cmd(uint16_t cmd);
 int sht30_i2c_read_raw(uint8_t *buf, uint8_t len);
 

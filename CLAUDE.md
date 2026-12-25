@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 This is an STM32F103C8T6-based agricultural monitoring system using LoRa for inter-node communication and NB-IoT for cloud data transmission. The codebase uses a **standard 5-layer embedded architecture** (`third_party` -> `bsp` -> `drivers` -> `services` -> `apps`):
 
 - **`third_party/` (L1)**: Vendor libraries (`cmsis` startup/system clock + `stm32f10x_stdperiph`).
-- **`bsp/` (L2)**: On-chip STM32 peripheral drivers (`adc`, `delay`, `hi2c`, `si2c`, `sys`, `uart`).
+- **`bsp/` (L2)**: On-chip STM32 peripheral drivers (`adc`, `delay`, `hi2c` with timeouts & 9-clock recovery, `iwdg`, `si2c`, `sys`, `uart`).
 - **`drivers/` (L3)**: External device & communication drivers:
   - `hmi/`: Shared human-machine interface (`buzzer`, `key`, `led`, `oled`).
   - `sensors/`: Node-only 5 sensor drivers (`bh1750`, `jw01`, `ph4052`, `sh393`, `sht30`).
@@ -41,7 +41,7 @@ LoRa-NB-IoT/
 ├── third_party/              # L1: Vendor libs
 │   ├── cmsis/                # startup_stm32f10x_md.s, system_stm32f10x.c/h
 │   └── stm32f10x_stdperiph/  # inc/, src/
-├── bsp/                      # L2: On-chip STM32 BSP (adc, delay, hi2c, si2c, sys, uart)
+├── bsp/                      # L2: On-chip STM32 BSP (adc, delay, hi2c, iwdg, si2c, sys, uart)
 ├── drivers/                  # L3: External device & comm drivers
 │   ├── hmi/                  # buzzer, key, led, oled
 │   ├── sensors/              # bh1750, jw01, ph4052, sh393, sht30 (node only)
@@ -66,15 +66,17 @@ LoRa-NB-IoT/
 ## Key Data Flow
 
 1. **Acquisition (`apps/node/src/acquisition.c`)**:
-   - Polls all 5 sensors in `drivers/sensors/` via `acquisition_poll()`, caches into `sensor_data_t`, exposes `acquisition_read()`.
+   - Polls all 5 sensors in `drivers/sensors/` with per-channel retries (`APP_SENSOR_RETRY_COUNT`), automatic I2C bus recovery on BH1750/SHT30 faults, and single-channel fault isolation (`ACQ_OK` / `ACQ_PARTIAL` / `ACQ_ERROR`), exposing health mask/count.
 2. **LoRa Transmission (`services/transport/lora_transmission.c`)**:
    - Currently runs in transparent transmission mode (`LORA_TMODE_TT`).
-   - `transmission_lora_send()` / `transmission_lora_receive()` for sensor JSON; `transmission_lora_send_control()` / `transmission_lora_receive_control()` for control JSON (with leading/trailing whitespace trimming and non-`{` noise filtering).
+   - `transmission_lora_send()` / `transmission_lora_receive_uplink()` (distinguishes sensor JSON vs control ACK JSON); `transmission_lora_send_control()` / `transmission_lora_receive_control()` / `transmission_lora_send_control_ack()` with noise filtering.
 3. **NB-IoT Transmission (`services/transport/nbiot_transmission.c`)**:
-   - Gateway-only; publishes sensor JSON to `farm/sensor/collect`, subscribes to `farm/control/set`, supports `transmission_nbiot_maintain()` auto-reconnect and throttled CSQ queries.
-4. **Control Flow**:
-   - Gateway (`apps/gateway/src/control_gateway.c`): `control_gateway_poll()` receives MQTT control commands and forwards them over LoRa.
-   - Node (`apps/node/src/control_node.c`): `control_node_poll()` receives LoRa control commands and toggles PC13 LED (to be migrated to `apps/actuator/` in Step 2).
+   - Gateway-only; publishes sensor JSON to `farm/sensor/collect` and control ACK JSON to `farm/control/ack`, subscribes to `farm/control/set`, supports `transmission_nbiot_maintain()` auto-reconnect and throttled CSQ queries.
+4. **Control & ACK Closed Loop**:
+   - Gateway (`apps/gateway/src/control_gateway.c`): forwards MQTT control commands over LoRa and flushes queued LoRa ACKs to `farm/control/ack` with `TRANS_BUSY` retry.
+   - Node (`apps/node/src/control_node.c`) / Actuator (`apps/actuator/src/control_actuator.c`): executes LoRa control commands and replies with `{"ack":1,"device":"...","state":0|1,"ok":0|1}` over LoRa (with `TRANS_BUSY` retry).
+5. **Watchdog (`bsp/iwdg/iwdg.c`)**:
+   - 12s IWDG initialized in `system_common_init()`, fed in all main loops and bounded protocol wait loops (never inside infinite hangs).
 5. **Display (`services/ui/display.c` + per-role `display_<role>.c`)**:
    - `services/ui/display.c` provides shared OLED primitives, error banner hold timer, and reusable env/soil page renderers.
    - `display_node.c`, `display_gateway.c`, and `display_actuator.c` each manage their own role-specific pages and status fields without cross-role leakage.

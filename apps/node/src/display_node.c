@@ -56,6 +56,7 @@ void display_node_update(const sensor_data_t *data, const node_display_status_t 
             if (status != NULL &&
                 (status->lora_ready != s_last_status.lora_ready ||
                  status->sensor_valid != s_last_status.sensor_valid ||
+                 status->sensor_healthy_cnt != s_last_status.sensor_healthy_cnt ||
                  status->tx_count != s_last_status.tx_count))
             {
                 need_refresh = 1U;
@@ -99,7 +100,18 @@ void display_node_update(const sensor_data_t *data, const node_display_status_t 
             oled_set_cursor(&oled, 0, 30);
             oled_printf(&oled, "LoRa: %s", status->lora_ready ? "Ready" : "Busy");
             oled_set_cursor(&oled, 0, 46);
-            oled_printf(&oled, "Sensor: %s", status->sensor_valid ? "OK" : "Wait");
+            if (!status->sensor_valid || status->sensor_healthy_cnt == 0U)
+            {
+                oled_printf(&oled, "Sens: 0/5 Wait");
+            }
+            else if (status->sensor_healthy_cnt >= 5U)
+            {
+                oled_printf(&oled, "Sens: 5/5 OK");
+            }
+            else
+            {
+                oled_printf(&oled, "Sens: %u/5 !", (unsigned int)status->sensor_healthy_cnt);
+            }
             oled_set_cursor(&oled, 0, 62);
             oled_printf(&oled, "TX OK: %lu", (unsigned long)status->tx_count);
         }

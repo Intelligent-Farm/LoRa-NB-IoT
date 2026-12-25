@@ -1,8 +1,9 @@
 /**
  * @file    lora_transmission.c
- * @brief   LoRa 传输适配层实现（传感数据/控制指令编解码收发与开机参数下发）
+ * @brief   LoRa 传输适配层实现（传感数据/控制指令/ACK 回执编解码收发与开机参数下发）
  */
 #include "lora_transmission.h"
+#include "iwdg.h"
 
 static uint8_t lora_startup(uint32_t baudrate);
 
@@ -10,7 +11,7 @@ uint8_t transmission_lora_init(void)
 {
     uint8_t ret = lora_startup(APP_LORA_UART_BAUDRATE);
     oled_clear(&oled);
-    return ret == LORA_EOK ? TRANS_OK : TRANS_ERROR;
+    return (ret == LORA_EOK) ? TRANS_OK : TRANS_ERROR;
 }
 
 uint8_t transmission_lora_send(const sensor_data_t *data)
@@ -20,13 +21,16 @@ uint8_t transmission_lora_send(const sensor_data_t *data)
     uint8_t ret_lora;
 
     if (data == NULL || !data->data_valid)
+    {
         return TRANS_NO_DATA;
+    }
 
     len = pack_json(data, json_buf, sizeof(json_buf));
     if (len == -1)
+    {
         return TRANS_ERROR;
+    }
 
-    /* ----- LoRa 发送 ----- */
     if (lora_free() == LORA_EBUSY)
     {
         ret_lora = TRANS_BUSY;
@@ -48,54 +52,82 @@ uint8_t transmission_lora_send(const sensor_data_t *data)
         }
     }
 
-    /* 根据 LoRa 发送结果返回 */
     return ret_lora;
 }
 
-uint8_t transmission_lora_receive(sensor_data_t *out_data)
+/**
+ * @brief   网关侧统一接收 LoRa 上行帧（自动区分传感器数据帧与控制执行 ACK 回执帧）
+ * @param   out_data : 输出传感器数据（可为 NULL）
+ * @param   out_ack  : 输出控制执行回执（可为 NULL）
+ * @retval  TRANS_RECV_OK          : 收到有效传感器数据帧
+ *          TRANS_RECV_ACK         : 收到有效控制执行回执 ACK 帧
+ *          TRANS_RECV_NO_DATA     : 无新帧或已过滤杂波
+ *          TRANS_RECV_PARSE_ERROR : 收到 '{' 起始帧但无法解析
+ */
+uint8_t transmission_lora_receive_uplink(sensor_data_t *out_data, control_ack_t *out_ack)
 {
     uint8_t *frame;
     const char *start;
     size_t len;
+    control_ack_t ack;
 
-    if (out_data == NULL)
-        return TRANS_RECV_PARSE_ERROR;
-
-    /* ----- LoRa 接收 ----- */
-    frame = lora_uart_rx_get_frame();
-    if (frame != NULL)
+    if (out_data == NULL && out_ack == NULL)
     {
-        /* 裁剪首尾空白并静默过滤空帧/非 '{' 杂波，避免误报 Parse Error */
-        if (!lora_proto_extract_json_frame(frame, lora_uart_rx_get_frame_len(), &start, &len))
-        {
-            lora_uart_rx_restart();
-            return TRANS_RECV_NO_DATA;
-        }
-        if (!unpack_json(start, out_data))
-        {
-            lora_uart_rx_restart();
-            return TRANS_RECV_PARSE_ERROR;
-        }
-        else
-        {
-            lora_uart_rx_restart();
-            return TRANS_RECV_OK;
-        }
+        return TRANS_RECV_PARSE_ERROR;
     }
-    return TRANS_RECV_NO_DATA;
+
+    frame = lora_uart_rx_get_frame();
+    if (frame == NULL)
+    {
+        return TRANS_RECV_NO_DATA;
+    }
+
+    /* 裁剪首尾空白并静默过滤空帧/非 '{' 杂波，避免误报 Parse Error */
+    if (!lora_proto_extract_json_frame(frame, lora_uart_rx_get_frame_len(), &start, &len))
+    {
+        lora_uart_rx_restart();
+        return TRANS_RECV_NO_DATA;
+    }
+
+    /* 1. 优先识别控制执行回执 ACK 帧，避免与传感 JSON 混淆误报 Parse Error */
+    if (control_ack_parse(start, len, &ack))
+    {
+        lora_uart_rx_restart();
+        if (out_ack != NULL)
+        {
+            *out_ack = ack;
+            return TRANS_RECV_ACK;
+        }
+        return TRANS_RECV_NO_DATA;
+    }
+
+    /* 2. 按传感器 JSON 解包 */
+    if (out_data != NULL && unpack_json(start, out_data))
+    {
+        lora_uart_rx_restart();
+        return TRANS_RECV_OK;
+    }
+
+    lora_uart_rx_restart();
+    return TRANS_RECV_PARSE_ERROR;
+}
+
+uint8_t transmission_lora_receive(sensor_data_t *out_data)
+{
+    return transmission_lora_receive_uplink(out_data, NULL);
 }
 
 uint8_t transmission_lora_is_ready(void)
 {
-    return (lora_free() == LORA_EOK) ? 1 : 0;
+    return (lora_free() == LORA_EOK) ? 1U : 0U;
 }
 
 void transmission_lora_flush_rx(void)
 {
-    uint8_t wait_ms = 50;
+    uint8_t wait_ms = 50U;
 
     /* 若模块恰好正在向串口吐出数据，稍等片刻让本帧输出完毕后再整体清空，避免截断半帧 */
-    while (lora_free() == LORA_EBUSY && wait_ms-- > 0)
+    while (lora_free() == LORA_EBUSY && wait_ms-- > 0U)
     {
         delay_ms(1);
     }
@@ -106,14 +138,21 @@ uint8_t transmission_lora_send_control(const control_cmd_t *cmd)
 {
     char json[CONTROL_JSON_MAX_LEN + 1U];
     uint8_t status;
+
     if (control_protocol_pack(cmd, json, sizeof(json)) < 0)
+    {
         return TRANS_ERROR;
+    }
     if (lora_free() == LORA_EBUSY)
+    {
         return TRANS_BUSY;
+    }
     status = lora_uart_printf("%s\r\n", json);
     if (status == LORA_PRINTF_OK)
+    {
         return TRANS_OK;
-    return status == LORA_PRINTF_ERR_TRUNCATED ? TRANS_TRUNCATED : TRANS_ERROR;
+    }
+    return (status == LORA_PRINTF_ERR_TRUNCATED) ? TRANS_TRUNCATED : TRANS_ERROR;
 }
 
 uint8_t transmission_lora_receive_control(control_cmd_t *out_cmd)
@@ -121,16 +160,28 @@ uint8_t transmission_lora_receive_control(control_cmd_t *out_cmd)
     uint8_t *frame;
     const char *start;
     size_t len;
+    control_ack_t ignored_ack;
     int parsed;
 
     if (out_cmd == NULL)
+    {
         return TRANS_RECV_PARSE_ERROR;
+    }
     frame = lora_uart_rx_get_frame();
     if (frame == NULL)
+    {
         return TRANS_RECV_NO_DATA;
+    }
 
     /* 裁剪首尾空白并静默丢弃空帧/非 '{' 起始的串口杂波，避免误报 Control error */
     if (!lora_proto_extract_json_frame(frame, lora_uart_rx_get_frame_len(), &start, &len))
+    {
+        lora_uart_rx_restart();
+        return TRANS_RECV_NO_DATA;
+    }
+
+    /* 透明传输广播场景下若旁听到其他节点的 ACK 回执帧，静默忽略不报 Control error */
+    if (control_ack_parse(start, len, &ignored_ack))
     {
         lora_uart_rx_restart();
         return TRANS_RECV_NO_DATA;
@@ -141,22 +192,44 @@ uint8_t transmission_lora_receive_control(control_cmd_t *out_cmd)
     return parsed ? TRANS_RECV_OK : TRANS_RECV_PARSE_ERROR;
 }
 
+uint8_t transmission_lora_send_control_ack(const control_ack_t *ack)
+{
+    char json[CONTROL_ACK_JSON_MAX_LEN + 1U];
+    uint8_t status;
+
+    if (control_ack_pack(ack, json, sizeof(json)) < 0)
+    {
+        return TRANS_ERROR;
+    }
+    if (lora_free() == LORA_EBUSY)
+    {
+        return TRANS_BUSY;
+    }
+    status = lora_uart_printf("%s\r\n", json);
+    if (status == LORA_PRINTF_OK)
+    {
+        return TRANS_OK;
+    }
+    return (status == LORA_PRINTF_ERR_TRUNCATED) ? TRANS_TRUNCATED : TRANS_ERROR;
+}
+
 static uint8_t lora_startup(uint32_t baudrate)
 {
     uint8_t ret;
 
-    /* 显示标题 */
+    iwdg_feed();
     oled_clear(&oled);
-    oled_set_pen(&oled, PEN_COLOR_WHITE, 1);      /* 设置白画笔 */
-    oled_set_brush(&oled, PEN_COLOR_TRANSPARENT); /* 透明画刷 */
+    oled_set_pen(&oled, PEN_COLOR_WHITE, 1);
+    oled_set_brush(&oled, PEN_COLOR_TRANSPARENT);
     oled_set_cursor(&oled, 0, 25);
     oled_draw_string(&oled, "*******************");
     oled_set_cursor(&oled, 0, 40);
     oled_draw_string(&oled, "<<<<   LoRa   >>>>");
     oled_set_cursor(&oled, 0, 55);
     oled_draw_string(&oled, "*******************");
-    oled_send_buffer(&oled); // 立即显示
-    delay_ms(500);           // 保留必要延时
+    oled_send_buffer(&oled);
+    delay_ms(500);
+    iwdg_feed();
 
     oled_clear(&oled);
     /* 1. 硬件初始化 */
@@ -167,8 +240,7 @@ static uint8_t lora_startup(uint32_t baudrate)
         oled_set_cursor(&oled, 30, 25);
         oled_draw_string(&oled, "LoRa err!");
         oled_send_buffer(&oled);
-        led0_toggle(); // 错误指示
-
+        led0_toggle();
         return ret;
     }
 
@@ -202,9 +274,10 @@ static uint8_t lora_startup(uint32_t baudrate)
         oled_set_cursor(&oled, 30, 40);
         oled_draw_string(&oled, "LoRa ok!");
         oled_send_buffer(&oled);
-        delay_ms(500); // 让用户看到成功信息
+        delay_ms(500);
     }
 
+    iwdg_feed();
     transmission_lora_flush_rx();
     return LORA_EOK;
 }

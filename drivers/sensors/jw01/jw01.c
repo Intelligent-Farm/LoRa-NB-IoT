@@ -3,6 +3,7 @@
  * @brief   JW01 二氧化碳传感器握手初始化与浓度读取实现
  */
 #include "jw01.h"
+#include "iwdg.h"
 
 /**
  * @brief  JW01 传感器初始化与首帧握手自检
@@ -24,6 +25,7 @@ uint8_t jw01_init(void)
         {
             return JW01_EOK;
         }
+        iwdg_feed();
         delay_ms(100);
         retry--;
     }

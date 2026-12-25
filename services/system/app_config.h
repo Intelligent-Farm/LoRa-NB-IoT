@@ -6,6 +6,12 @@
 #ifndef SERVICES_APP_CONFIG_H
 #define SERVICES_APP_CONFIG_H
 
+/* ==================== 系统可靠性与硬件容错参数 ==================== */
+
+#define APP_IWDG_TIMEOUT_MS    12000U /* 独立看门狗超时时间：12 秒 */
+#define APP_I2C_TIMEOUT_MS     20U    /* 硬件 I2C 单步状态等待超时：20 毫秒 */
+#define APP_SENSOR_RETRY_COUNT 2U     /* 单路传感器偶发失败最大重试次数 */
+
 /* ==================== 采集节点调度周期（毫秒） ==================== */
 
 #define APP_NODE_COLLECT_INTERVAL_MS 1000U /* 传感器采集周期：1 秒 */
@@ -36,6 +42,7 @@
 
 #define APP_NBIOT_TOPIC_SENSOR          "farm/sensor/collect"
 #define APP_NBIOT_TOPIC_CONTROL         "farm/control/set"
+#define APP_NBIOT_TOPIC_CONTROL_ACK     "farm/control/ack"
 
 #define APP_NBIOT_ATTACH_TIMEOUT_MS     20000U /* 开机附着网络最大等待时间 */
 #define APP_NBIOT_RECONNECT_INTERVAL_MS 15000U /* 断线自动重连冷却周期 */

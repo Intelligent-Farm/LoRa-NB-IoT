@@ -32,6 +32,7 @@ targets:
         - bsp/adc
         - bsp/delay
         - bsp/hi2c
+        - bsp/iwdg
         - bsp/si2c
         - bsp/sys
         - bsp/uart
@@ -58,7 +59,6 @@ targets:
       - third_party/stm32f10x_stdperiph/src/stm32f10x_dbgmcu.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_exti.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_fsmc.c
-      - third_party/stm32f10x_stdperiph/src/stm32f10x_iwdg.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_rtc.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_sdio.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_spi.c
@@ -215,6 +215,7 @@ targets:
         - bsp/adc
         - bsp/delay
         - bsp/hi2c
+        - bsp/iwdg
         - bsp/si2c
         - bsp/sys
         - bsp/uart
@@ -245,7 +246,6 @@ targets:
       - third_party/stm32f10x_stdperiph/src/stm32f10x_dbgmcu.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_exti.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_fsmc.c
-      - third_party/stm32f10x_stdperiph/src/stm32f10x_iwdg.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_rtc.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_sdio.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_spi.c

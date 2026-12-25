@@ -5,6 +5,7 @@
 #include "buzzer.h"
 #include "control_actuator.h"
 #include "display_actuator.h"
+#include "iwdg.h"
 #include "key.h"
 #include "lora_transmission.h"
 #include "stm32f10x.h"
@@ -21,8 +22,10 @@ int main(void)
     system_common_init();
 
     transmission_lora_init();
+    iwdg_feed();
     control_actuator_init();
     buzzer_beep_scene(BUZZER_SCENE_OK, BUZZER_MODE_INTERMITTENT, BUZZER_RHYTHM_SLOW, 1000);
+    iwdg_feed();
 
     transmission_lora_flush_rx();
 
@@ -30,10 +33,13 @@ int main(void)
     {
         uint8_t key_val = key_pop_event();
 
-        if (control_actuator_poll() == TRANS_ERROR)
-            display_error("Control error");
+        iwdg_feed();
 
-        /* TODO(Step 2): 同步实际执行器状态与 ACK 回传 */
+        if (control_actuator_poll() == TRANS_ERROR)
+        {
+            display_error("Control error");
+        }
+
         act_status.lora_ready = transmission_lora_is_ready();
         display_actuator_update(&act_status, key_val);
         __WFI();

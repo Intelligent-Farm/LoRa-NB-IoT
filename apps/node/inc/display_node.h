@@ -9,10 +9,12 @@
 #include "display.h"
 
 /* 采集节点专属通信与采集状态 */
-typedef struct {
-    uint8_t lora_ready;   /* LoRa 模块空闲可发送 (1: Ready, 0: Busy) */
-    uint8_t sensor_valid; /* 传感器采集是否有效 (1: OK, 0: Wait/Err) */
-    uint32_t tx_count;    /* LoRa 成功发送帧计数 */
+typedef struct
+{
+    uint8_t lora_ready;         /* LoRa 模块空闲可发送 (1: Ready, 0: Busy) */
+    uint8_t sensor_valid;       /* 传感器采集是否有效 (1: OK, 0: Wait/Err) */
+    uint8_t sensor_healthy_cnt; /* 当前健康传感器路数 (0 ~ 5) */
+    uint32_t tx_count;          /* LoRa 成功发送帧计数 */
 } node_display_status_t;
 
 /* 采集节点显示页面枚举 */

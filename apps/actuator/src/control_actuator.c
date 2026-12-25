@@ -1,6 +1,6 @@
 /**
  * @file    control_actuator.c
- * @brief   执行器节点（DEVICE_ACTUATOR）下行控制执行骨架实现
+ * @brief   执行器节点（DEVICE_ACTUATOR）下行控制执行与 LoRa ACK 回执上报骨架实现
  */
 #include "control_actuator.h"
 #include "led.h"
@@ -13,28 +13,59 @@ void control_actuator_init(void)
 
 uint8_t control_actuator_poll(void)
 {
+    static control_ack_t s_pending_ack;
+    static uint8_t s_has_pending_ack = 0U;
     control_cmd_t command;
-    uint8_t status = transmission_lora_receive_control(&command);
-    if (status == TRANS_RECV_NO_DATA)
-        return TRANS_OK;
-    if (status != TRANS_RECV_OK)
-        return TRANS_ERROR;
+    uint8_t status;
+    uint8_t result = TRANS_OK;
 
-    switch (command.device)
+    status = transmission_lora_receive_control(&command);
+    if (status == TRANS_RECV_OK)
     {
-    case CONTROL_DEVICE_FAN:
-        /* 占位演示：后续替换为真实风扇控制引脚 */
-        led_set(command.state == CONTROL_STATE_ON);
-        return TRANS_OK;
+        s_pending_ack.device = command.device;
+        s_pending_ack.state = command.state;
 
-    case CONTROL_DEVICE_PUMP:
-    case CONTROL_DEVICE_LIGHT:
-    case CONTROL_DEVICE_VALVE:
-    case CONTROL_DEVICE_RELAY:
-        /* TODO(Step 2): 接入各路实际执行器 GPIO 输出 */
-        return TRANS_OK;
+        switch (command.device)
+        {
+        case CONTROL_DEVICE_FAN:
+            /* 占位演示：后续替换为真实风扇控制引脚 */
+            led_set(command.state == CONTROL_STATE_ON);
+            s_pending_ack.ok = 1U;
+            break;
 
-    default:
-        return TRANS_ERROR;
+        case CONTROL_DEVICE_PUMP:
+        case CONTROL_DEVICE_LIGHT:
+        case CONTROL_DEVICE_VALVE:
+        case CONTROL_DEVICE_RELAY:
+            /* TODO(Step 2): 接入各路实际执行器 GPIO 输出 */
+            s_pending_ack.ok = 1U;
+            break;
+
+        default:
+            s_pending_ack.ok = 0U;
+            result = TRANS_ERROR;
+            break;
+        }
+        s_has_pending_ack = 1U;
     }
+    else if (status != TRANS_RECV_NO_DATA)
+    {
+        result = TRANS_ERROR;
+    }
+
+    if (s_has_pending_ack)
+    {
+        status = transmission_lora_send_control_ack(&s_pending_ack);
+        if (status == TRANS_BUSY)
+        {
+            return (result == TRANS_ERROR) ? TRANS_ERROR : TRANS_BUSY;
+        }
+        s_has_pending_ack = 0U;
+        if (status != TRANS_OK)
+        {
+            return TRANS_ERROR;
+        }
+    }
+
+    return result;
 }

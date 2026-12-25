@@ -3,6 +3,7 @@
  * @brief   NB-IoT 传输适配层实现（MQTT 入网、重连维护、传感发布与控制接收）
  */
 #include "nbiot_transmission.h"
+#include "iwdg.h"
 
 #define NBIOT_MQTT_SOCKET_ID APP_NBIOT_MQTT_SOCKET_ID
 #define NBIOT_MQTT_HOST APP_NBIOT_MQTT_HOST
@@ -18,9 +19,44 @@ static uint8_t s_send_fail_count = 0;
 static uint8_t s_fast_reconn_fails = 0;
 static uint32_t s_last_reconn_ms = 0;
 static uint8_t s_reconn_attempted = 0;
+static uint16_t s_mqtt_msgid = 1U;
 
 static uint8_t nbiot_startup(uint32_t baudrate);
 static uint8_t nbiot_mqtt_reconnect_fast(void);
+
+static uint16_t nbiot_next_mqtt_msgid(void)
+{
+    uint16_t id = s_mqtt_msgid;
+    s_mqtt_msgid++;
+    if (s_mqtt_msgid == 0U)
+    {
+        s_mqtt_msgid = 1U;
+    }
+    return id;
+}
+
+static uint8_t nbiot_map_publish_result(uint8_t nb_ret)
+{
+    switch (nb_ret)
+    {
+    case NBIOT_EOK:
+        s_send_fail_count = 0;
+        s_fast_reconn_fails = 0;
+        return TRANS_OK;
+    case NBIOT_TIMEOUT:
+        if (s_send_fail_count < NBIOT_SEND_FAIL_THRESHOLD)
+        {
+            s_send_fail_count++;
+        }
+        return TRANS_BUSY;
+    default:
+        if (s_send_fail_count < NBIOT_SEND_FAIL_THRESHOLD)
+        {
+            s_send_fail_count++;
+        }
+        return TRANS_ERROR;
+    }
+}
 
 uint8_t transmission_nbiot_init(void)
 {
@@ -103,59 +139,59 @@ uint8_t transmission_nbiot_send(const sensor_data_t *data)
 {
     char json_buf[256];
     int len;
-    uint8_t ret_nbiot;
-
-    // 增加静态变量，每次发送累加，避免 QoS=1 队列塞满导致的超时
-    static uint16_t s_mqtt_msgid = 1;
+    uint8_t nb_ret;
 
     if (data == NULL || !data->data_valid)
+    {
         return TRANS_NO_DATA;
+    }
 
     /* 已确认断链时直接返回失败，避免无意义阻塞 5s 等待 AT 超时 */
     if (!g_nb_mqtt_connected)
     {
         if (s_send_fail_count < NBIOT_SEND_FAIL_THRESHOLD)
+        {
             s_send_fail_count++;
+        }
         return TRANS_ERROR;
     }
 
-    // 1. 生成原始 JSON 字符串
     len = pack_json(data, json_buf, sizeof(json_buf));
     if (len == -1)
+    {
         return TRANS_ERROR;
-
-    // 2. 直接使用原始 JSON 字符串发送
-    uint8_t nb_ret = nbiot_mqtt_publish(NBIOT_MQTT_SOCKET_ID, s_mqtt_msgid, 1, 0,
-                                        APP_NBIOT_TOPIC_SENSOR, json_buf);
-
-    // 4. 发送完毕后更新 msgid，限定在 1 ~ 65535 范围内
-    s_mqtt_msgid++;
-    if (s_mqtt_msgid == 0)
-    {
-        s_mqtt_msgid = 1;
     }
 
-    /* 根据 NB-IoT 发送结果映射错误码并累计连续失败次数 */
-    switch (nb_ret)
+    nb_ret = nbiot_mqtt_publish(NBIOT_MQTT_SOCKET_ID, nbiot_next_mqtt_msgid(), 1, 0,
+                                APP_NBIOT_TOPIC_SENSOR, json_buf);
+    return nbiot_map_publish_result(nb_ret);
+}
+
+uint8_t transmission_nbiot_send_control_ack(const control_ack_t *ack)
+{
+    char json_buf[CONTROL_ACK_JSON_MAX_LEN + 1U];
+    uint8_t nb_ret;
+
+    if (ack == NULL)
     {
-    case NBIOT_EOK:
-        s_send_fail_count = 0;
-        s_fast_reconn_fails = 0;
-        ret_nbiot = TRANS_OK;
-        break;
-    case NBIOT_TIMEOUT:
+        return TRANS_ERROR;
+    }
+    if (!g_nb_mqtt_connected)
+    {
         if (s_send_fail_count < NBIOT_SEND_FAIL_THRESHOLD)
+        {
             s_send_fail_count++;
-        ret_nbiot = TRANS_BUSY;
-        break;
-    default:
-        if (s_send_fail_count < NBIOT_SEND_FAIL_THRESHOLD)
-            s_send_fail_count++;
-        ret_nbiot = TRANS_ERROR;
-        break;
+        }
+        return TRANS_ERROR;
+    }
+    if (control_ack_pack(ack, json_buf, sizeof(json_buf)) < 0)
+    {
+        return TRANS_ERROR;
     }
 
-    return ret_nbiot;
+    nb_ret = nbiot_mqtt_publish(NBIOT_MQTT_SOCKET_ID, nbiot_next_mqtt_msgid(), 1, 0,
+                                CONTROL_ACK_MQTT_TOPIC, json_buf);
+    return nbiot_map_publish_result(nb_ret);
 }
 
 nbiot_status_t transmission_nbiot_get_status(void)
@@ -283,7 +319,9 @@ static uint8_t nbiot_startup(uint32_t baudrate)
     oled_send_buffer(&oled);
 
     /* 刚附着完成时给 PDP/IP 数据承载留出稳定时间，并清理可能残留的旧 socket */
+    iwdg_feed();
     delay_ms(1500);
+    iwdg_feed();
     nbiot_mqtt_close(NBIOT_MQTT_SOCKET_ID);
 
     // 4. 打开 MQTT 连接（socket），若首次因网络刚就绪或旧会话未清失败则自动重试一次
@@ -349,7 +387,9 @@ static uint8_t nbiot_startup(uint32_t baudrate)
     oled_send_buffer(&oled);
 
     // 可选：等待 2 秒后清屏，准备显示传感器数据
+    iwdg_feed();
     delay_ms(2000);
+    iwdg_feed();
     oled_clear(&oled);
     oled_send_buffer(&oled);
 

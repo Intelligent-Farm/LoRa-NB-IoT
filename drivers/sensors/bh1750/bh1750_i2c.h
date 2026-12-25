@@ -42,6 +42,7 @@
 /* ==================== 对外接口 ==================== */
 
 void bh1750_i2c_init(uint32_t clock_speed);
+void bh1750_i2c_recover(void);
 int bh1750_i2c_write_cmd(uint8_t cmd);
 int bh1750_i2c_read_raw(uint16_t *raw);
 

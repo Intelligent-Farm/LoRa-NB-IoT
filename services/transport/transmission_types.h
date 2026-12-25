@@ -16,6 +16,7 @@
 #define TRANS_RECV_OK          0 /* 接收成功，数据有效 */
 #define TRANS_RECV_NO_DATA     1 /* 无新数据到达 */
 #define TRANS_RECV_PARSE_ERROR 2 /* 接收到数据但 JSON 解析失败 */
+#define TRANS_RECV_ACK         3 /* 接收到控制执行回执 ACK 帧 */
 
 /* ── 通信状态结构体 ── */
 typedef struct {
