@@ -6,33 +6,33 @@
  * @version 1.0.0
  */
 
-#ifndef __SHT30_H
-#define __SHT30_H
+#ifndef DRIVERS_SHT30_H
+#define DRIVERS_SHT30_H
 
 #include "sht30_i2c.h"
 #include "delay.h"
 
 /* ==================== SHT30 命令定义 ==================== */
 
-#define SHT30_CMD_MEAS_HIGH_REP       0x2C06  /* 高重复性测量（推荐） */
-#define SHT30_CMD_MEAS_MED_REP        0x2C0D  /* 中重复性测量 */
-#define SHT30_CMD_MEAS_LOW_REP        0x2C10  /* 低重复性测量 */
-#define SHT30_CMD_SOFT_RESET          0x30A2  /* 软复位 */
-#define SHT30_CMD_HEATER_ENABLE       0x306D  /* 使能加热器 */
-#define SHT30_CMD_HEATER_DISABLE      0x3066  /* 关闭加热器 */
-#define SHT30_CMD_READ_STATUS         0xF32D  /* 读状态寄存器 */
+#define SHT30_CMD_MEAS_HIGH_REP  0x2C06 /* 高重复性测量（推荐） */
+#define SHT30_CMD_MEAS_MED_REP   0x2C0D /* 中重复性测量 */
+#define SHT30_CMD_MEAS_LOW_REP   0x2C10 /* 低重复性测量 */
+#define SHT30_CMD_SOFT_RESET     0x30A2 /* 软复位 */
+#define SHT30_CMD_HEATER_ENABLE  0x306D /* 使能加热器 */
+#define SHT30_CMD_HEATER_DISABLE 0x3066 /* 关闭加热器 */
+#define SHT30_CMD_READ_STATUS    0xF32D /* 读状态寄存器 */
 
 /* 测量等待时间（毫秒） */
-#define SHT30_MEAS_TIME_HIGH          50      /* 高重复性典型时间 */
-#define SHT30_MEAS_TIME_MED           20      /* 中重复性 */
-#define SHT30_MEAS_TIME_LOW           10      /* 低重复性 */
+#define SHT30_MEAS_TIME_HIGH 50 /* 高重复性典型时间 */
+#define SHT30_MEAS_TIME_MED  20 /* 中重复性 */
+#define SHT30_MEAS_TIME_LOW  10 /* 低重复性 */
 
 /* CRC 多项式 */
-#define SHT30_CRC_POLYNOMIAL          0x31    /* X^8 + X^5 + X^4 + 1 */
+#define SHT30_CRC_POLYNOMIAL 0x31 /* X^8 + X^5 + X^4 + 1 */
 
 /* 错误码扩展 */
-#define SHT30_ETIMEOUT                2       /* 超时错误 */
-#define SHT30_ECRC                    3       /* CRC校验错误 */
+#define SHT30_ETIMEOUT 2 /* 超时错误 */
+#define SHT30_ECRC     3 /* CRC校验错误 */
 
 /* ==================== 高层 API ==================== */
 
@@ -62,7 +62,6 @@ uint8_t sht30_soft_reset(void);
  */
 uint8_t sht30_read_humiture_raw(uint16_t *temp_raw, uint16_t *humi_raw);
 
-
 /**
  * @brief   读取温湿度数据（浮点格式）
  * @param   temp_celsius   - 温度值指针（单位：摄氏度）
@@ -73,4 +72,4 @@ uint8_t sht30_read_humiture_raw(uint16_t *temp_raw, uint16_t *humi_raw);
  */
 uint8_t sht30_measure(float *temp_celsius, float *humi_percent);
 
-#endif /* __SHT30_H */
+#endif /* DRIVERS_SHT30_H */

@@ -1,3 +1,7 @@
+/**
+ * @file    i2c.c
+ * @brief   STM32F10x 硬件 I2C 主机读写通用 BSP 实现
+ */
 #include "i2c.h"
 
 /**
@@ -12,74 +16,75 @@
  */
 __weak int i2c_send_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, const uint8_t *pData, uint16_t Size)
 {
-	// #1. 等待总线空闲
-	while(I2C_GetFlagStatus(I2Cx, I2C_FLAG_BUSY) == SET);
-	
-	// #2. 发送起始位
-	I2C_GenerateSTART(I2Cx, ENABLE);
-	
-	while(I2C_GetFlagStatus(I2Cx, I2C_FLAG_SB) == RESET);
-	
-	// #3. 寻址阶段
-	I2C_ClearFlag(I2Cx, I2C_FLAG_AF);
-	
-	I2C_SendData(I2Cx, Addr & 0xfe);
-	
-	while(1)
-	{
-		if(I2C_GetFlagStatus(I2Cx, I2C_FLAG_ADDR) == SET)
-		{
-			break;
-		}
-		if(I2C_GetFlagStatus(I2Cx, I2C_FLAG_AF) == SET)
-		{
-			I2C_GenerateSTOP(I2Cx, ENABLE);
-			return -1; // 寻址失败
-		}
-	}
-	
-	// 清除ADDR
-	I2C_ReadRegister(I2Cx, I2C_Register_SR1);
-	I2C_ReadRegister(I2Cx, I2C_Register_SR2);
-	
-	// #4. 发送数据
-	for(uint16_t i=0; i<Size; i++)
-	{
-		while(1)
-		{
-			if(I2C_GetFlagStatus(I2Cx, I2C_FLAG_AF) == SET)
-			{
-				I2C_GenerateSTOP(I2Cx, ENABLE);
-				return -2; // 数据被拒收
-			}
-			if(I2C_GetFlagStatus(I2Cx, I2C_FLAG_TXE) == SET)
-			{
-				break;
-			}
-		}
-		
-		I2C_SendData(I2Cx, pData[i]);
-	}
-	
-	while(1)
-	{
-		if(I2C_GetFlagStatus(I2Cx, I2C_FLAG_AF) == SET)
-		{
-				I2C_GenerateSTOP(I2Cx, ENABLE);
-				return -2; // 数据被拒收			
-		}
-		
-		if(I2C_GetFlagStatus(I2Cx, I2C_FLAG_BTF) == SET)
-		{
-			break;
-		}
-	}
-	
-	// #5. 发送停止位
-	I2C_GenerateSTOP(I2Cx, ENABLE);
-	return 0; // 成功
-}
+    // #1. 等待总线空闲
+    while (I2C_GetFlagStatus(I2Cx, I2C_FLAG_BUSY) == SET)
+        ;
 
+    // #2. 发送起始位
+    I2C_GenerateSTART(I2Cx, ENABLE);
+
+    while (I2C_GetFlagStatus(I2Cx, I2C_FLAG_SB) == RESET)
+        ;
+
+    // #3. 寻址阶段
+    I2C_ClearFlag(I2Cx, I2C_FLAG_AF);
+
+    I2C_SendData(I2Cx, Addr & 0xfe);
+
+    while (1)
+    {
+        if (I2C_GetFlagStatus(I2Cx, I2C_FLAG_ADDR) == SET)
+        {
+            break;
+        }
+        if (I2C_GetFlagStatus(I2Cx, I2C_FLAG_AF) == SET)
+        {
+            I2C_GenerateSTOP(I2Cx, ENABLE);
+            return -1; // 寻址失败
+        }
+    }
+
+    // 清除ADDR
+    I2C_ReadRegister(I2Cx, I2C_Register_SR1);
+    I2C_ReadRegister(I2Cx, I2C_Register_SR2);
+
+    // #4. 发送数据
+    for (uint16_t i = 0; i < Size; i++)
+    {
+        while (1)
+        {
+            if (I2C_GetFlagStatus(I2Cx, I2C_FLAG_AF) == SET)
+            {
+                I2C_GenerateSTOP(I2Cx, ENABLE);
+                return -2; // 数据被拒收
+            }
+            if (I2C_GetFlagStatus(I2Cx, I2C_FLAG_TXE) == SET)
+            {
+                break;
+            }
+        }
+
+        I2C_SendData(I2Cx, pData[i]);
+    }
+
+    while (1)
+    {
+        if (I2C_GetFlagStatus(I2Cx, I2C_FLAG_AF) == SET)
+        {
+            I2C_GenerateSTOP(I2Cx, ENABLE);
+            return -2; // 数据被拒收
+        }
+
+        if (I2C_GetFlagStatus(I2Cx, I2C_FLAG_BTF) == SET)
+        {
+            break;
+        }
+    }
+
+    // #5. 发送停止位
+    I2C_GenerateSTOP(I2Cx, ENABLE);
+    return 0; // 成功
+}
 
 /**
  * @brief       通过I2C从从机读多个字节
@@ -92,89 +97,96 @@ __weak int i2c_send_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, const uint8_t *pData,
  */
 __weak int i2c_receive_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, uint8_t *pBuffer, uint16_t Size)
 {
-	if(Size == 0) return 0;
-	
-	// #1. 等待总线空闲
-	while(I2C_GetFlagStatus(I2Cx, I2C_FLAG_BUSY) == SET);
-	
-	// #2. 发送起始位
-	I2C_GenerateSTART(I2Cx, ENABLE);
-	
-	while(I2C_GetFlagStatus(I2Cx, I2C_FLAG_SB) == RESET);
-	
-	// #3. 寻址阶段
-	I2C_ClearFlag(I2Cx, I2C_FLAG_AF);
-	
-	I2C_SendData(I2Cx, Addr | 0x01);
-	
-	while(1)
-	{
-		if(I2C_GetFlagStatus(I2Cx, I2C_FLAG_ADDR) == SET)
-		{
-			break;
-		}
-		if(I2C_GetFlagStatus(I2Cx, I2C_FLAG_AF) == SET)
-		{
-			I2C_GenerateSTOP(I2Cx, ENABLE);
-			return -1; // 寻址失败
-		}
-	}
-	
-	// #4. 数据读取
-	if(Size == 1)
-	{
-		/* EV6_1: 单字节读取 — 先设NACK和STOP，再清ADDR */
-		// 向ACK写0（NACK）
-		I2C_AcknowledgeConfig(I2Cx, DISABLE);
-		// 发送停止位
-		I2C_GenerateSTOP(I2Cx, ENABLE);
+    if (Size == 0)
+        return 0;
 
-		// 清除ADDR（读SR1再读SR2）
-		I2C_ReadRegister(I2Cx, I2C_Register_SR1);
-		I2C_ReadRegister(I2Cx, I2C_Register_SR2);
+    // #1. 等待总线空闲
+    while (I2C_GetFlagStatus(I2Cx, I2C_FLAG_BUSY) == SET)
+        ;
 
-		// 等待RxNE置位
-		while(I2C_GetFlagStatus(I2Cx, I2C_FLAG_RXNE) == RESET);
-		// 读取数据
-		pBuffer[0] = I2C_ReceiveData(I2Cx);
-	}
-	else // Size > 1
-	{
-		// 向ACK写1（ACK），用于前 Size-2 个字节
-		I2C_AcknowledgeConfig(I2Cx, ENABLE);
+    // #2. 发送起始位
+    I2C_GenerateSTART(I2Cx, ENABLE);
 
-		// 清除ADDR
-		I2C_ReadRegister(I2Cx, I2C_Register_SR1);
-		I2C_ReadRegister(I2Cx, I2C_Register_SR2);
+    while (I2C_GetFlagStatus(I2Cx, I2C_FLAG_SB) == RESET)
+        ;
 
-		// 读取前 Size-2 个字节（正常ACK应答）
-		for(uint16_t i = 0; i < Size - 2; i++)
-		{
-			// 等待RxNE置位
-			while(I2C_GetFlagStatus(I2Cx, I2C_FLAG_RXNE) == RESET);
-			// 读取数据
-			pBuffer[i] = I2C_ReceiveData(I2Cx);
-		}
+    // #3. 寻址阶段
+    I2C_ClearFlag(I2Cx, I2C_FLAG_AF);
 
-		/* EV7_1: 倒数第二个字节 — 关中断，先设NACK+STOP，再读DR */
-		__disable_irq();
+    I2C_SendData(I2Cx, Addr | 0x01);
 
-		// 等待倒数第二个字节就绪
-		while(I2C_GetFlagStatus(I2Cx, I2C_FLAG_RXNE) == RESET);
+    while (1)
+    {
+        if (I2C_GetFlagStatus(I2Cx, I2C_FLAG_ADDR) == SET)
+        {
+            break;
+        }
+        if (I2C_GetFlagStatus(I2Cx, I2C_FLAG_AF) == SET)
+        {
+            I2C_GenerateSTOP(I2Cx, ENABLE);
+            return -1; // 寻址失败
+        }
+    }
 
-		// 在读DR之前设置NACK和STOP，确保最后一个字节被NACK
-		I2C_AcknowledgeConfig(I2Cx, DISABLE);
-		I2C_GenerateSTOP(I2Cx, ENABLE);
+    // #4. 数据读取
+    if (Size == 1)
+    {
+        /* EV6_1: 单字节读取 — 先设NACK和STOP，再清ADDR */
+        // 向ACK写0（NACK）
+        I2C_AcknowledgeConfig(I2Cx, DISABLE);
+        // 发送停止位
+        I2C_GenerateSTOP(I2Cx, ENABLE);
 
-		// 读取倒数第二个字节
-		pBuffer[Size - 2] = I2C_ReceiveData(I2Cx);
+        // 清除ADDR（读SR1再读SR2）
+        I2C_ReadRegister(I2Cx, I2C_Register_SR1);
+        I2C_ReadRegister(I2Cx, I2C_Register_SR2);
 
-		__enable_irq();
+        // 等待RxNE置位
+        while (I2C_GetFlagStatus(I2Cx, I2C_FLAG_RXNE) == RESET)
+            ;
+        // 读取数据
+        pBuffer[0] = I2C_ReceiveData(I2Cx);
+    }
+    else // Size > 1
+    {
+        // 向ACK写1（ACK），用于前 Size-2 个字节
+        I2C_AcknowledgeConfig(I2Cx, ENABLE);
 
-		// 读取最后一个字节
-		while(I2C_GetFlagStatus(I2Cx, I2C_FLAG_RXNE) == RESET);
-		pBuffer[Size - 1] = I2C_ReceiveData(I2Cx);
-	}
-	
-	return 0;
+        // 清除ADDR
+        I2C_ReadRegister(I2Cx, I2C_Register_SR1);
+        I2C_ReadRegister(I2Cx, I2C_Register_SR2);
+
+        // 读取前 Size-2 个字节（正常ACK应答）
+        for (uint16_t i = 0; i < Size - 2; i++)
+        {
+            // 等待RxNE置位
+            while (I2C_GetFlagStatus(I2Cx, I2C_FLAG_RXNE) == RESET)
+                ;
+            // 读取数据
+            pBuffer[i] = I2C_ReceiveData(I2Cx);
+        }
+
+        /* EV7_1: 倒数第二个字节 — 关中断，先设NACK+STOP，再读DR */
+        __disable_irq();
+
+        // 等待倒数第二个字节就绪
+        while (I2C_GetFlagStatus(I2Cx, I2C_FLAG_RXNE) == RESET)
+            ;
+
+        // 在读DR之前设置NACK和STOP，确保最后一个字节被NACK
+        I2C_AcknowledgeConfig(I2Cx, DISABLE);
+        I2C_GenerateSTOP(I2Cx, ENABLE);
+
+        // 读取倒数第二个字节
+        pBuffer[Size - 2] = I2C_ReceiveData(I2Cx);
+
+        __enable_irq();
+
+        // 读取最后一个字节
+        while (I2C_GetFlagStatus(I2Cx, I2C_FLAG_RXNE) == RESET)
+            ;
+        pBuffer[Size - 1] = I2C_ReceiveData(I2Cx);
+    }
+
+    return 0;
 }

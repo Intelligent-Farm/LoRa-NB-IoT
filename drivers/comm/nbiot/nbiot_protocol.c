@@ -212,8 +212,7 @@ static int nbiot_is_leap_year(uint16_t year)
 static uint8_t nbiot_days_in_month(uint16_t year, uint8_t month)
 {
     static const uint8_t k_month_days[12] = {
-        31U, 28U, 31U, 30U, 31U, 30U, 31U, 31U, 30U, 31U, 30U, 31U
-    };
+        31U, 28U, 31U, 30U, 31U, 30U, 31U, 31U, 30U, 31U, 30U, 31U};
 
     if (month < 1U || month > 12U)
     {

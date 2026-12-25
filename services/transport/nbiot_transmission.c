@@ -1,14 +1,18 @@
+/**
+ * @file    nbiot_transmission.c
+ * @brief   NB-IoT 传输适配层实现（MQTT 入网、重连维护、传感发布与控制接收）
+ */
 #include "nbiot_transmission.h"
 
-#define NBIOT_MQTT_SOCKET_ID         0
-#define NBIOT_MQTT_HOST              "122.51.36.76"
-#define NBIOT_MQTT_PORT              1883
-#define NBIOT_MQTT_CLIENT_ID         "myClient123"
-#define NBIOT_MQTT_USERNAME          "user1"
-#define NBIOT_MQTT_PASSWORD          "pass123"
-#define NBIOT_ATTACH_TIMEOUT_MS      20000U
-#define NBIOT_RECONNECT_INTERVAL_MS  15000U
-#define NBIOT_SEND_FAIL_THRESHOLD    3U
+#define NBIOT_MQTT_SOCKET_ID APP_NBIOT_MQTT_SOCKET_ID
+#define NBIOT_MQTT_HOST APP_NBIOT_MQTT_HOST
+#define NBIOT_MQTT_PORT APP_NBIOT_MQTT_PORT
+#define NBIOT_MQTT_CLIENT_ID APP_NBIOT_MQTT_CLIENT_ID
+#define NBIOT_MQTT_USERNAME APP_NBIOT_MQTT_USERNAME
+#define NBIOT_MQTT_PASSWORD APP_NBIOT_MQTT_PASSWORD
+#define NBIOT_ATTACH_TIMEOUT_MS APP_NBIOT_ATTACH_TIMEOUT_MS
+#define NBIOT_RECONNECT_INTERVAL_MS APP_NBIOT_RECONNECT_INTERVAL_MS
+#define NBIOT_SEND_FAIL_THRESHOLD APP_NBIOT_SEND_FAIL_THRESHOLD
 
 static uint8_t s_send_fail_count = 0;
 static uint8_t s_fast_reconn_fails = 0;
@@ -20,7 +24,7 @@ static uint8_t nbiot_mqtt_reconnect_fast(void);
 
 uint8_t transmission_nbiot_init(void)
 {
-    uint8_t ret = nbiot_startup(115200);
+    uint8_t ret = nbiot_startup(APP_NBIOT_UART_BAUDRATE);
     oled_clear(&oled);
     s_last_reconn_ms = get_ms();
     s_reconn_attempted = 1;
@@ -78,7 +82,7 @@ uint8_t transmission_nbiot_maintain(void)
     {
         /* 快速重连连续失败 2 次后，执行完整硬复位 + 重新附着 */
         s_fast_reconn_fails = 0;
-        ret = nbiot_startup(115200);
+        ret = nbiot_startup(APP_NBIOT_UART_BAUDRATE);
     }
 
     oled_clear(&oled);
@@ -122,7 +126,7 @@ uint8_t transmission_nbiot_send(const sensor_data_t *data)
 
     // 2. 直接使用原始 JSON 字符串发送
     uint8_t nb_ret = nbiot_mqtt_publish(NBIOT_MQTT_SOCKET_ID, s_mqtt_msgid, 1, 0,
-                                        "farm/sensor/collect", json_buf);
+                                        APP_NBIOT_TOPIC_SENSOR, json_buf);
 
     // 4. 发送完毕后更新 msgid，限定在 1 ~ 65535 范围内
     s_mqtt_msgid++;
@@ -165,8 +169,8 @@ nbiot_status_t transmission_nbiot_get_status(void)
     status.connected = g_nb_mqtt_connected;
     status.csq = cached_rssi;
 
-    // 逻辑：如果是首次运行，或者时间差 >= 10000ms，就触发
-    if (first_call || (now - last_csq_time >= 10000))
+    /* 首次运行或超过节流间隔（app_config.h 配置）时查询一次 CSQ */
+    if (first_call || (now - last_csq_time >= APP_NBIOT_CSQ_QUERY_INTERVAL_MS))
     {
         first_call = 0; // 触发后立刻清除标志
 

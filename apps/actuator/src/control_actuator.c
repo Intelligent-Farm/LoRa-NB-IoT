@@ -3,8 +3,8 @@
  * @brief   执行器节点（DEVICE_ACTUATOR）下行控制执行骨架实现
  */
 #include "control_actuator.h"
-#include "lora_transmission.h"
 #include "led.h"
+#include "lora_transmission.h"
 
 void control_actuator_init(void)
 {
@@ -22,19 +22,19 @@ uint8_t control_actuator_poll(void)
 
     switch (command.device)
     {
-        case CONTROL_DEVICE_FAN:
-            /* 占位演示：后续替换为真实风扇控制引脚 */
-            led_set(command.state == CONTROL_STATE_ON);
-            return TRANS_OK;
+    case CONTROL_DEVICE_FAN:
+        /* 占位演示：后续替换为真实风扇控制引脚 */
+        led_set(command.state == CONTROL_STATE_ON);
+        return TRANS_OK;
 
-        case CONTROL_DEVICE_PUMP:
-        case CONTROL_DEVICE_LIGHT:
-        case CONTROL_DEVICE_VALVE:
-        case CONTROL_DEVICE_RELAY:
-            /* TODO(Step 2): 接入各路实际执行器 GPIO 输出 */
-            return TRANS_OK;
+    case CONTROL_DEVICE_PUMP:
+    case CONTROL_DEVICE_LIGHT:
+    case CONTROL_DEVICE_VALVE:
+    case CONTROL_DEVICE_RELAY:
+        /* TODO(Step 2): 接入各路实际执行器 GPIO 输出 */
+        return TRANS_OK;
 
-        default:
-            return TRANS_ERROR;
+    default:
+        return TRANS_ERROR;
     }
 }

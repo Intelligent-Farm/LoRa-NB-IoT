@@ -1,11 +1,15 @@
+/**
+ * @file    lora_transmission.c
+ * @brief   LoRa 传输适配层实现（传感数据/控制指令编解码收发与开机参数下发）
+ */
 #include "lora_transmission.h"
 
 static uint8_t lora_startup(uint32_t baudrate);
 
 uint8_t transmission_lora_init(void)
 {
-    uint8_t ret = lora_startup(115200);
-    oled_clear(&oled); // 如果不需要在初始化时清屏，可删除
+    uint8_t ret = lora_startup(APP_LORA_UART_BAUDRATE);
+    oled_clear(&oled);
     return ret == LORA_EOK ? TRANS_OK : TRANS_ERROR;
 }
 
@@ -168,19 +172,18 @@ static uint8_t lora_startup(uint32_t baudrate)
         return ret;
     }
 
-    /* 2. 下发 LoRa 运行参数配置 */
+    /* 2. 下发 LoRa 运行参数配置（集中定义于 app_config.h） */
     {
         const lora_config_t cfg = {
-            .addr     = DEMO_ADDR,
-            .wlrate   = DEMO_WLRATE,
-            .channel  = DEMO_CHANNEL,
-            .tpower   = DEMO_TPOWER,
-            .workmode = DEMO_WORKMODE,
-            .tmode    = DEMO_TMODE,
-            .wltime   = DEMO_WLTIME,
-            .uartrate = DEMO_UARTRATE,
-            .uartpari = DEMO_UARTPARI
-        };
+            .addr = APP_LORA_ADDR,
+            .wlrate = APP_LORA_WLRATE,
+            .channel = APP_LORA_CHANNEL,
+            .tpower = APP_LORA_TPOWER,
+            .workmode = APP_LORA_WORKMODE,
+            .tmode = APP_LORA_TMODE,
+            .wltime = APP_LORA_WLTIME,
+            .uartrate = APP_LORA_UARTRATE,
+            .uartpari = APP_LORA_UARTPARI};
         ret = lora_apply_config(&cfg);
     }
 

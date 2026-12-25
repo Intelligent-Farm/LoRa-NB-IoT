@@ -1,5 +1,9 @@
-#ifndef __sensor_protocol_H
-#define __sensor_protocol_H
+/**
+ * @file    sensor_protocol.h
+ * @brief   传感器数据 JSON 编解码接口
+ */
+#ifndef SERVICES_SENSOR_PROTOCOL_H
+#define SERVICES_SENSOR_PROTOCOL_H
 
 #include <stdio.h>
 #include <stdint.h>

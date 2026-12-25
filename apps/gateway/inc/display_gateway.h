@@ -2,8 +2,8 @@
  * @file    display_gateway.h
  * @brief   网关端（DEVICE_GATEWAY）专属 OLED 多页显示接口
  */
-#ifndef __DISPLAY_GATEWAY_H
-#define __DISPLAY_GATEWAY_H
+#ifndef APP_DISPLAY_GATEWAY_H
+#define APP_DISPLAY_GATEWAY_H
 
 #include <stdint.h>
 #include "display.h"
@@ -11,9 +11,9 @@
 
 /* 网关端显示页面枚举 */
 typedef enum {
-    GATEWAY_PAGE_ENV  = 0,  /* 远端节点环境数据 */
-    GATEWAY_PAGE_SOIL = 1,  /* 远端节点土壤与 CO2 数据 */
-    GATEWAY_PAGE_COMM = 2   /* 网关 LoRa + NB-IoT 联网状态（默认首页） */
+    GATEWAY_PAGE_ENV  = 0, /* 远端节点环境数据 */
+    GATEWAY_PAGE_SOIL = 1, /* 远端节点土壤与 CO2 数据 */
+    GATEWAY_PAGE_COMM = 2  /* 网关 LoRa + NB-IoT 联网状态（默认首页） */
 } gateway_display_page_t;
 
 /**
@@ -25,4 +25,4 @@ typedef enum {
 void display_gateway_update(const sensor_data_t *data, const comm_status_t *comm,
                             uint8_t key_value);
 
-#endif /* __DISPLAY_GATEWAY_H */
+#endif /* APP_DISPLAY_GATEWAY_H */

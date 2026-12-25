@@ -1,0 +1,36 @@
+# Git 行尾规范：消除 Windows/Linux 跨平台混用导致的 CRLF/LF 告警
+* text=auto eol=lf
+
+# 源码、配置与文档强制使用 LF
+*.c text eol=lf
+*.h text eol=lf
+*.s text eol=lf
+*.S text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.ps1 text eol=lf
+*.cfg text eol=lf
+*.ini text eol=lf
+.clang-format text eol=lf
+.clangd text eol=lf
+.editorconfig text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+
+# Windows 批处理脚本保持 CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# 第三方库目录保持原样不做行尾改写
+third_party/** -text
+
+# 二进制文件
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+*.hex binary
+*.axf binary
+*.bin binary

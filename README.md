@@ -63,11 +63,11 @@ LoRa-NB-IoT/
 │   ├── protocol/                   #   传感器与控制 JSON 协议（sensor_protocol、control_protocol）
 │   ├── transport/                  #   传输适配层（lora_transmission、nbiot_transmission）
 │   ├── ui/                         #   公共 OLED 显示基座与环境/土壤复用页面（display）
-│   └── system/                     #   公共系统初始化、中断入口与外设裁剪配置（system_init、stm32f10x_it/conf）
-├── apps/                           # L5 严格对称的角色应用层（仅 inc/ + src/）
-│   ├── node/                       #   采集节点：main_node、acquisition、control_node、display_node
-│   ├── gateway/                    #   网关端：main_gateway、transmission、control_gateway、display_gateway
-│   └── actuator/                   #   执行器节点骨架：main_actuator、control_actuator、display_actuator
+│   └── system/                     #   公共系统初始化、中断入口与集中配置（system_init、board_config、app_config、stm32f10x_it/conf）
+├── apps/                           # L5 严格对称的角色应用层（仅 inc/ + src/，每端含独立 board_*.h 引脚总表）
+│   ├── node/                       #   采集节点：board_node.h、main_node、acquisition、control_node、display_node
+│   ├── gateway/                    #   网关端：board_gateway.h、main_gateway、transmission、control_gateway、display_gateway
+│   └── actuator/                   #   执行器节点骨架：board_actuator.h、main_actuator、control_actuator、display_actuator
 ├── .eide/                          # EIDE 工程配置与双 ST-Link OpenOCD 序列号配置
 ├── .vscode/                        # VS Code 调试配置（launch.json）与构建任务（tasks.json）
 ├── flash.ps1                       # 一键编译、同步 EIDE 配置与双 ST-Link 烧录脚本
@@ -121,7 +121,7 @@ LoRa-NB-IoT/
 
 ## 通信协议
 
-MQTT 服务器地址、端口与鉴权参数位于 [`services/transport/nbiot_transmission.c`](services/transport/nbiot_transmission.c) 顶部宏定义，按实际云端 EMQX 环境修改即可。
+MQTT 服务器地址、端口、鉴权参数、LoRa 射频参数与采集发送周期统一集中定义于 [`services/system/app_config.h`](services/system/app_config.h)，各板卡的硬件引脚与 NVIC 中断优先级统一集中定义于 `apps/<role>/inc/board_<role>.h`。
 
 - **传感数据上行**（MQTT Topic：`farm/sensor/collect`，QoS 1）：
   ```json

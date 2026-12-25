@@ -1,28 +1,34 @@
-#ifndef __KEY_H
-#define __KEY_H
+/**
+ * @file    key.h
+ * @brief   非阻塞按键状态机与 1ms 中断消抖锁存接口
+ */
+#ifndef DRIVERS_KEY_H
+#define DRIVERS_KEY_H
 
+#include "stm32f10x.h"
+#include "board_config.h"
 #include "sys.h"
 #include "delay.h"
-#include "stm32f10x.h"
 
-/******************************************************************************************/
-/* 引脚 定义 */
-#define KEY0_GPIO_PORT                  GPIOB
-#define KEY0_GPIO_PIN                   GPIO_Pin_13
-#define KEY0_GPIO_CLK_ENABLE()          do{ RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOB, ENABLE); }while(0)   /* PC口时钟使能 */
+/* ==================== 板级引脚映射（来源：board_*.h） ==================== */
 
-#define KEY1_GPIO_PORT                  GPIOB
-#define KEY1_GPIO_PIN                   GPIO_Pin_14
-#define KEY1_GPIO_CLK_ENABLE()          do{ RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOB, ENABLE); }while(0)   /* PA口时钟使能 */
+#define KEY0_GPIO_PORT         BOARD_KEY0_GPIO_PORT
+#define KEY0_GPIO_PIN          BOARD_KEY0_GPIO_PIN
+#define KEY0_GPIO_CLK_ENABLE() BOARD_KEY0_GPIO_CLK_ENABLE()
 
-/******************************************************************************************/
-#define KEY0        GPIO_ReadInputDataBit(KEY0_GPIO_PORT, KEY0_GPIO_PIN)     /* 读取KEY0引脚 */
-#define KEY1        GPIO_ReadInputDataBit(KEY1_GPIO_PORT, KEY1_GPIO_PIN)     /* 读取KEY1引脚 */
+#define KEY1_GPIO_PORT         BOARD_KEY1_GPIO_PORT
+#define KEY1_GPIO_PIN          BOARD_KEY1_GPIO_PIN
+#define KEY1_GPIO_CLK_ENABLE() BOARD_KEY1_GPIO_CLK_ENABLE()
 
-#define KEY0_PRES    1              /* KEY0按下 */
-#define KEY1_PRES    2              /* KEY1按下 */
+/* ==================== 按键电平与事件定义 ==================== */
 
-/* ── 非阻塞按键状态机 ── */
+#define KEY0      GPIO_ReadInputDataBit(KEY0_GPIO_PORT, KEY0_GPIO_PIN)
+#define KEY1      GPIO_ReadInputDataBit(KEY1_GPIO_PORT, KEY1_GPIO_PIN)
+
+#define KEY0_PRES 1 /* KEY0 按下 */
+#define KEY1_PRES 2 /* KEY1 按下 */
+
+/* 非阻塞按键状态机 */
 typedef enum {
     KS_IDLE = 0,
     KS_PRESS_DEBOUNCE,
@@ -30,11 +36,11 @@ typedef enum {
     KS_RELEASE_DEBOUNCE
 } key_state_t;
 
-void key_init(void);                /* 按键初始化函数 */
+/* ==================== 对外接口 ==================== */
+
+void key_init(void);
 uint8_t key_scan_noblock(uint32_t now_ms);
-void key_tick_1ms(uint32_t now_ms);  /* 1ms SysTick 中断内调用的按键状态机推进 */
-uint8_t key_pop_event(void);         /* 主循环非阻塞取出已锁存的按键事件 */
+void key_tick_1ms(uint32_t now_ms);
+uint8_t key_pop_event(void);
 
-#endif
-
-
+#endif /* DRIVERS_KEY_H */

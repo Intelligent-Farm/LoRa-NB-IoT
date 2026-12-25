@@ -2,13 +2,13 @@
  * @file    main_actuator.c
  * @brief   执行器节点（DEVICE_ACTUATOR）主程序入口骨架
  */
+#include "buzzer.h"
+#include "control_actuator.h"
+#include "display_actuator.h"
+#include "key.h"
+#include "lora_transmission.h"
 #include "stm32f10x.h"
 #include "system_init.h"
-#include "key.h"
-#include "buzzer.h"
-#include "display_actuator.h"
-#include "lora_transmission.h"
-#include "control_actuator.h"
 
 #if !defined(DEVICE_ACTUATOR) || defined(DEVICE_NODE) || defined(DEVICE_GATEWAY)
 #error "main_actuator.c must only be compiled for the actuator (DEVICE_ACTUATOR) target"

@@ -1,3 +1,7 @@
+/**
+ * @file    control_data.h
+ * @brief   云端下行控制指令设备类型与命令结构体定义
+ */
 #ifndef CONTROL_DATA_H
 #define CONTROL_DATA_H
 
@@ -13,7 +17,7 @@ typedef enum {
 
 typedef enum {
     CONTROL_STATE_OFF = 0,
-    CONTROL_STATE_ON = 1
+    CONTROL_STATE_ON  = 1
 } control_state_t;
 
 typedef struct {

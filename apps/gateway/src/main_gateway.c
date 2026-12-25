@@ -2,15 +2,15 @@
  * @file    main_gateway.c
  * @brief   网关端（DEVICE_GATEWAY）主程序入口
  */
-#include "stm32f10x.h"
-#include "system_init.h"
-#include "key.h"
 #include "buzzer.h"
-#include "display_gateway.h"
-#include "transmission.h"
 #include "control_gateway.h"
+#include "display_gateway.h"
+#include "key.h"
 #include "lora_transmission.h"
 #include "nbiot_transmission.h"
+#include "stm32f10x.h"
+#include "system_init.h"
+#include "transmission.h"
 
 #if !defined(DEVICE_GATEWAY) || defined(DEVICE_NODE) || defined(DEVICE_ACTUATOR)
 #error "main_gateway.c must only be compiled for the gateway (DEVICE_GATEWAY) target"
@@ -21,8 +21,8 @@ int main(void)
     system_common_init();
 
     /* ─── 初始化通信模块 ─── */
-    transmission_lora_init();      /* 接收端必须初始化 LoRa 才能监听节点数据 */
-    transmission_nbiot_init();     /* 初始化 NB-IoT 并建立 MQTT 连接 */
+    transmission_lora_init();  /* 接收端必须初始化 LoRa 才能监听节点数据 */
+    transmission_nbiot_init(); /* 初始化 NB-IoT 并建立 MQTT 连接 */
 
     buzzer_beep_scene(BUZZER_SCENE_OK, BUZZER_MODE_INTERMITTENT, BUZZER_RHYTHM_SLOW, 1000);
 

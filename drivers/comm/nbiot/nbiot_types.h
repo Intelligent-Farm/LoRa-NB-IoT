@@ -2,38 +2,37 @@
  * @file    nbiot_types.h
  * @brief   GA7 NB-IoT 模块公共类型、错误码与协议结构体定义（无硬件依赖）
  */
-#ifndef __NBIOT_TYPES_H
-#define __NBIOT_TYPES_H
+#ifndef DRIVERS_NBIOT_TYPES_H
+#define DRIVERS_NBIOT_TYPES_H
 
 #include <stddef.h>
 #include <stdint.h>
 
 /* ==================== 通用错误码 ==================== */
 
-#define NBIOT_EOK                  0U  /* 没有错误 */
-#define NBIOT_ERROR                1U  /* 通用错误 */
-#define NBIOT_TIMEOUT              2U  /* 超时错误 */
-#define NBIOT_EINVAL               3U  /* 参数错误 */
-#define NBIOT_EBUSY                4U  /* 忙错误 */
+#define NBIOT_EOK     0U /* 没有错误 */
+#define NBIOT_ERROR   1U /* 通用错误 */
+#define NBIOT_TIMEOUT 2U /* 超时错误 */
+#define NBIOT_EINVAL  3U /* 参数错误 */
+#define NBIOT_EBUSY   4U /* 忙错误 */
 
 /* ==================== 打印错误码 ==================== */
 
-#define NBIOT_PRINTF_OK            0U  /* 成功 */
-#define NBIOT_PRINTF_ERR_FORMAT    1U  /* 格式化错误 */
-#define NBIOT_PRINTF_ERR_TRUNCATED 2U  /* 输出被截断 */
+#define NBIOT_PRINTF_OK            0U /* 成功 */
+#define NBIOT_PRINTF_ERR_FORMAT    1U /* 格式化错误 */
+#define NBIOT_PRINTF_ERR_TRUNCATED 2U /* 输出被截断 */
 
 /* ==================== 协议常量 ==================== */
 
-#define NBIOT_TOPIC_MAX_LEN        64U  /* MQTT 主题缓冲长度（含 '\0'） */
-#define NBIOT_RECV_MSG_MAX_LEN     256U /* MQTT 接收负载缓冲长度（含 '\0'） */
+#define NBIOT_TOPIC_MAX_LEN    64U  /* MQTT 主题缓冲长度（含 '\0'） */
+#define NBIOT_RECV_MSG_MAX_LEN 256U /* MQTT 接收负载缓冲长度（含 '\0'） */
 
 /* ==================== 基础枚举与结构体 ==================== */
 
 /**
  * @brief   使能/禁用枚举
  */
-typedef enum
-{
+typedef enum {
     NBIOT_DISABLE = 0x00,
     NBIOT_ENABLE  = 0x01
 } nbiot_enable_t;
@@ -50,8 +49,7 @@ typedef struct
 /**
  * @brief   网络注册状态枚举（+CREG 响应）
  */
-typedef enum
-{
+typedef enum {
     NBIOT_CREG_NOT_REGISTERED        = 0, /* 未注册 */
     NBIOT_CREG_REGISTERED_HOME       = 1, /* 已注册，归属网络 */
     NBIOT_CREG_SEARCHING             = 2, /* 搜索中 */
@@ -140,4 +138,4 @@ typedef struct
     int err_code;
 } nbiot_mqtt_stat_t;
 
-#endif /* __NBIOT_TYPES_H */
+#endif /* DRIVERS_NBIOT_TYPES_H */

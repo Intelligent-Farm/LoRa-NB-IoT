@@ -1,6 +1,10 @@
+/**
+ * @file    sht30_i2c.c
+ * @brief   SHT30 硬件 I2C2 底层读写实现
+ */
 #include "sht30_i2c.h"
-#include "i2c.h"        /* 您的 I2C 底层收发函数 */
 #include "delay.h"
+#include "i2c.h" /* 您的 I2C 底层收发函数 */
 
 static I2C_TypeDef *g_i2c_handle = SHT30_I2C_INTERFACE;
 
@@ -20,22 +24,22 @@ void sht30_i2c_init(uint32_t clock_speed)
     SHT30_I2C_CLK_ENABLE();
 
     /* 配置 SCL、SDA 为复用开漏输出 */
-    gpio.GPIO_Pin   = SHT30_I2C_SCL_GPIO_PIN;
-    gpio.GPIO_Mode  = GPIO_Mode_AF_OD;
+    gpio.GPIO_Pin = SHT30_I2C_SCL_GPIO_PIN;
+    gpio.GPIO_Mode = GPIO_Mode_AF_OD;
     gpio.GPIO_Speed = GPIO_Speed_50MHz;
     GPIO_Init(SHT30_I2C_SCL_GPIO_PORT, &gpio);
 
-    gpio.GPIO_Pin   = SHT30_I2C_SDA_GPIO_PIN;
+    gpio.GPIO_Pin = SHT30_I2C_SDA_GPIO_PIN;
     GPIO_Init(SHT30_I2C_SDA_GPIO_PORT, &gpio);
 
     /* 配置 I2C 外设 */
     I2C_StructInit(&i2c);
-    i2c.I2C_Mode                = I2C_Mode_I2C;
-    i2c.I2C_DutyCycle           = I2C_DutyCycle_2;
-    i2c.I2C_OwnAddress1         = 0x00;
-    i2c.I2C_Ack                 = I2C_Ack_Enable;
+    i2c.I2C_Mode = I2C_Mode_I2C;
+    i2c.I2C_DutyCycle = I2C_DutyCycle_2;
+    i2c.I2C_OwnAddress1 = 0x00;
+    i2c.I2C_Ack = I2C_Ack_Enable;
     i2c.I2C_AcknowledgedAddress = I2C_AcknowledgedAddress_7bit;
-    i2c.I2C_ClockSpeed          = clock_speed;
+    i2c.I2C_ClockSpeed = clock_speed;
     I2C_Init(g_i2c_handle, &i2c);
 
     /* 使能 I2C */
@@ -50,8 +54,8 @@ void sht30_i2c_init(uint32_t clock_speed)
 int sht30_i2c_write_cmd(uint16_t cmd)
 {
     uint8_t buf[2];
-    buf[0] = (cmd >> 8) & 0xFF;   /* MSB */
-    buf[1] = cmd & 0xFF;          /* LSB */
+    buf[0] = (cmd >> 8) & 0xFF; /* MSB */
+    buf[1] = cmd & 0xFF;        /* LSB */
 
     if (i2c_send_bytes(g_i2c_handle, SHT30_SLAVE_ADDR, buf, 2) != 0) // 向SHT30发送由buf[0](高字节)和buf[1](低字节)组成的16位控制指令
     {

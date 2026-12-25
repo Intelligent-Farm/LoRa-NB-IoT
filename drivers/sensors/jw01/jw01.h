@@ -1,5 +1,9 @@
-#ifndef __JW01_H
-#define __JW01_H
+/**
+ * @file    jw01.h
+ * @brief   JW01 二氧化碳传感器驱动接口
+ */
+#ifndef DRIVERS_JW01_H
+#define DRIVERS_JW01_H
 
 #include "jw01_usart.h"
 #include <string.h>

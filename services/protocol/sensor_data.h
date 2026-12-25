@@ -1,5 +1,9 @@
-#ifndef __sensor_data_H
-#define __sensor_data_H
+/**
+ * @file    sensor_data.h
+ * @brief   农业监测传感器数据统一结构体定义
+ */
+#ifndef SERVICES_SENSOR_DATA_H
+#define SERVICES_SENSOR_DATA_H
 
 #include <stdint.h>
 

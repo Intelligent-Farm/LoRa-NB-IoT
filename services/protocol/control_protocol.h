@@ -1,3 +1,7 @@
+/**
+ * @file    control_protocol.h
+ * @brief   云端下行控制指令 JSON 编解码接口
+ */
 #ifndef CONTROL_PROTOCOL_H
 #define CONTROL_PROTOCOL_H
 

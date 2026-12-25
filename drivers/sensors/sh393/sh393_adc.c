@@ -1,3 +1,7 @@
+/**
+ * @file    sh393_adc.c
+ * @brief   SH393 模拟通道（ADC1_CH1）采样实现
+ */
 #include "sh393_adc.h"
 
 static ADC_TypeDef *g_adc_handle = SH393_ADC_INTERFACE;
@@ -14,12 +18,12 @@ uint8_t sh393_adc_init(void)
 
     /* ─── 1. GPIO 初始化（模拟输入）─── */
     SH393_ADC_GPIO_CLK_ENABLE();
-    gpio.GPIO_Pin   = SH393_ADC_GPIO_PIN;
-    gpio.GPIO_Mode  = GPIO_Mode_AIN;            //在AIN模式下 GPIO无效 断开GPIO 防止GPIO口输入输出对模拟电压造成干扰
+    gpio.GPIO_Pin = SH393_ADC_GPIO_PIN;
+    gpio.GPIO_Mode = GPIO_Mode_AIN; // 在AIN模式下 GPIO无效 断开GPIO 防止GPIO口输入输出对模拟电压造成干扰
     GPIO_Init(SH393_ADC_GPIO_PORT, &gpio);
 
-        /* 1. 初始化 ADC 外设（如果尚未初始化） */
-    if (adcx_init(g_adc_handle) != ADC_EOK)   // SH393_ADC_INTERFACE 定义为 ADC1
+    /* 1. 初始化 ADC 外设（如果尚未初始化） */
+    if (adcx_init(g_adc_handle) != ADC_EOK) // SH393_ADC_INTERFACE 定义为 ADC1
         return SH393_ADC_ERROR;
 
     return SH393_ADC_EOK;

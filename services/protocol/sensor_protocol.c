@@ -1,3 +1,7 @@
+/**
+ * @file    sensor_protocol.c
+ * @brief   传感器数据 JSON 序列化与反序列化实现
+ */
 #include "sensor_protocol.h"
 
 int pack_json(const sensor_data_t *data, char *buf, uint16_t size)
@@ -17,7 +21,7 @@ int pack_json(const sensor_data_t *data, char *buf, uint16_t size)
                        data->ph,
                        data->co2,
                        (unsigned long)data->timestamp);
-    if(len < 0 || len >= size)
+    if (len < 0 || len >= size)
         return -1;
 
     return len;

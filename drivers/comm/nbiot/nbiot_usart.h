@@ -1,47 +1,51 @@
-#ifndef __NBIOT_USART_H
-#define __NBIOT_USART_H
+/**
+ * @file    nbiot_usart.h
+ * @brief   NB-IoT 模块（USART3 + TIM3）串口与断帧接收接口
+ */
+#ifndef DRIVERS_NBIOT_USART_H
+#define DRIVERS_NBIOT_USART_H
 
 #include <stdarg.h>
 #include <string.h>
 #include <stdio.h>
 #include "stm32f10x.h"
-#include "usart.h"          /* 标准库串口驱动（包含中断处理） */
-#include "delay.h"          /* 用于超时计数 */
+#include "board_config.h"
+#include "usart.h"
+#include "delay.h"
 
-/* 引脚定义 */
-#define NBIOT_UART_TX_GPIO_PORT           GPIOB 
-#define NBIOT_UART_TX_GPIO_PIN            GPIO_Pin_10
-#define NBIOT_UART_TX_GPIO_CLK_ENABLE()   do{ RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOB, ENABLE); }while(0)
+/* ==================== 板级引脚与外设映射（来源：board_gateway.h） ==================== */
 
-#define NBIOT_UART_RX_GPIO_PORT           GPIOB
-#define NBIOT_UART_RX_GPIO_PIN            GPIO_Pin_11
-#define NBIOT_UART_RX_GPIO_CLK_ENABLE()   do{ RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOB, ENABLE); }while(0)
+#define NBIOT_UART_TX_GPIO_PORT         BOARD_NBIOT_UART_TX_GPIO_PORT
+#define NBIOT_UART_TX_GPIO_PIN          BOARD_NBIOT_UART_TX_GPIO_PIN
+#define NBIOT_UART_TX_GPIO_CLK_ENABLE() BOARD_NBIOT_UART_TX_GPIO_CLK_ENABLE()
 
-/* 串口外设及中断 */
-#define NBIOT_UART_INTERFACE              USART3
-#define NBIOT_UART_IRQn                   USART3_IRQn
-#define NBIOT_UART_IRQHandler             USART3_IRQHandler
-#define NBIOT_UART_CLK_ENABLE()           do{ RCC_APB1PeriphClockCmd(RCC_APB1Periph_USART3, ENABLE); }while(0)
-#define NBIOT_UART_DEINIT()               do{ USART_DeInit(NBIOT_UART_INTERFACE); }while(0)   /* 复位 USART3 至默认状态 */
-/* 硬件定时器 */
-#define NBIOT_TIM_INTERFACE               TIM3
-#define NBIOT_TIM_IRQn                    TIM3_IRQn
-#define NBIOT_TIM_IRQHandler              TIM3_IRQHandler
-#define NBIOT_TIM_CLK_ENABLE()            do{ RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM3, ENABLE); }while(0)
-#define NBIOT_TIM_PRESCALER               7200   /* 72MHz/7200 = 10kHz（0.1ms 计数步进） */
+#define NBIOT_UART_RX_GPIO_PORT         BOARD_NBIOT_UART_RX_GPIO_PORT
+#define NBIOT_UART_RX_GPIO_PIN          BOARD_NBIOT_UART_RX_GPIO_PIN
+#define NBIOT_UART_RX_GPIO_CLK_ENABLE() BOARD_NBIOT_UART_RX_GPIO_CLK_ENABLE()
 
-/* ===================== 串口缓冲宏定义 ===================== */
-#define NBIOT_UART_RX_BUF_SIZE            512    /* 串口接收缓冲大小 */
-#define NBIOT_UART_TX_BUF_SIZE            512
+#define NBIOT_UART_INTERFACE            BOARD_NBIOT_UART_INTERFACE
+#define NBIOT_UART_IRQn                 BOARD_NBIOT_UART_IRQn
+#define NBIOT_UART_IRQHandler           BOARD_NBIOT_UART_IRQHandler
+#define NBIOT_UART_CLK_ENABLE()         BOARD_NBIOT_UART_CLK_ENABLE()
+#define NBIOT_UART_DEINIT()             BOARD_NBIOT_UART_DEINIT()
 
-/* ===================== 函数声明 ===================== */
-/* 串口初始化 */
-void nbiot_uart_init(uint32_t baudrate);          /* 初始化UART（配置GPIO、时钟、中断） */
-void nbiot_uart_printf(const char *fmt, ...);     /* 格式化发送数据（类似printf） */
+#define NBIOT_TIM_INTERFACE             BOARD_NBIOT_TIM_INTERFACE
+#define NBIOT_TIM_IRQn                  BOARD_NBIOT_TIM_IRQn
+#define NBIOT_TIM_IRQHandler            BOARD_NBIOT_TIM_IRQHandler
+#define NBIOT_TIM_CLK_ENABLE()          BOARD_NBIOT_TIM_CLK_ENABLE()
+#define NBIOT_TIM_PRESCALER             BOARD_NBIOT_TIM_PRESCALER
 
-/* 接收缓冲管理 */
-void nbiot_uart_rx_restart(void);                 /* 重新开始接收数据（清空缓冲） */
-uint8_t *nbiot_uart_rx_get_frame(void);           /* 获取当前接收的一帧数据 */
-uint16_t nbiot_uart_rx_get_frame_len(void);       /* 获取帧长度 */
+/* ==================== 串口收发缓冲大小 ==================== */
 
-#endif /* __NBIOT_USART_H */
+#define NBIOT_UART_RX_BUF_SIZE 512U
+#define NBIOT_UART_TX_BUF_SIZE 512U
+
+/* ==================== 对外接口 ==================== */
+
+void nbiot_uart_init(uint32_t baudrate);
+void nbiot_uart_printf(const char *fmt, ...);
+void nbiot_uart_rx_restart(void);
+uint8_t *nbiot_uart_rx_get_frame(void);
+uint16_t nbiot_uart_rx_get_frame_len(void);
+
+#endif /* DRIVERS_NBIOT_USART_H */

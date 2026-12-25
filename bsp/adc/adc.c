@@ -1,3 +1,7 @@
+/**
+ * @file    adc.c
+ * @brief   STM32F10x 片上 ADC1 通用单通道采样 BSP 实现
+ */
 #include "adc.h"
 
 /* DMA1_Channel1 循环写入缓冲区：[样本序号 0~15][通道列 0:CH0(PA0), 1:CH1(PA1)] */
@@ -12,8 +16,10 @@ static uint8_t g_adc1_inited = 0;
  */
 static int8_t adc1_channel_to_col(uint8_t ADC_Channel)
 {
-    if (ADC_Channel == ADC_Channel_0) return 0; /* PA0: PH4052 */
-    if (ADC_Channel == ADC_Channel_1) return 1; /* PA1: SH393  */
+    if (ADC_Channel == ADC_Channel_0)
+        return 0; /* PA0: PH4052 */
+    if (ADC_Channel == ADC_Channel_1)
+        return 1; /* PA1: SH393  */
     return -1;
 }
 
@@ -23,14 +29,15 @@ static int8_t adc1_channel_to_col(uint8_t ADC_Channel)
  * @retval ADC_EOK    : 初始化成功
  * @retval ADC_ERROR  : 参数错误或校准超时
  */
-uint8_t adcx_init(ADC_TypeDef* ADCx)
+uint8_t adcx_init(ADC_TypeDef *ADCx)
 {
     ADC_InitTypeDef adc;
     DMA_InitTypeDef dma;
     uint32_t timeout;
 
     /* 1. 参数检查（STM32F103C8T6 仅 ADC1 连接至 DMA1_Channel1） */
-    if (ADCx != ADC1) return ADC_ERROR;
+    if (ADCx != ADC1)
+        return ADC_ERROR;
 
     /* 若已完成初始化，等待至少 1 轮 DMA 刷新以覆盖新配置为 AIN 的引脚后直接返回 */
     if (g_adc1_inited)
@@ -47,27 +54,27 @@ uint8_t adcx_init(ADC_TypeDef* ADCx)
     /* 3. 配置 DMA1_Channel1：外设 ADC1->DR -> 内存 g_adc1_dma_buf 循环搬运 */
     DMA_DeInit(DMA1_Channel1);
     dma.DMA_PeripheralBaseAddr = (uint32_t)&(ADC1->DR);
-    dma.DMA_MemoryBaseAddr     = (uint32_t)g_adc1_dma_buf;
-    dma.DMA_DIR                = DMA_DIR_PeripheralSRC;
-    dma.DMA_BufferSize         = (uint32_t)(ADC1_DMA_SAMPLE_NUM * ADC1_DMA_CH_NUM);
-    dma.DMA_PeripheralInc      = DMA_PeripheralInc_Disable;
-    dma.DMA_MemoryInc          = DMA_MemoryInc_Enable;
+    dma.DMA_MemoryBaseAddr = (uint32_t)g_adc1_dma_buf;
+    dma.DMA_DIR = DMA_DIR_PeripheralSRC;
+    dma.DMA_BufferSize = (uint32_t)(ADC1_DMA_SAMPLE_NUM * ADC1_DMA_CH_NUM);
+    dma.DMA_PeripheralInc = DMA_PeripheralInc_Disable;
+    dma.DMA_MemoryInc = DMA_MemoryInc_Enable;
     dma.DMA_PeripheralDataSize = DMA_PeripheralDataSize_HalfWord;
-    dma.DMA_MemoryDataSize     = DMA_MemoryDataSize_HalfWord;
-    dma.DMA_Mode               = DMA_Mode_Circular;
-    dma.DMA_Priority           = DMA_Priority_Medium;
-    dma.DMA_M2M                = DMA_M2M_Disable;
+    dma.DMA_MemoryDataSize = DMA_MemoryDataSize_HalfWord;
+    dma.DMA_Mode = DMA_Mode_Circular;
+    dma.DMA_Priority = DMA_Priority_Medium;
+    dma.DMA_M2M = DMA_M2M_Disable;
     DMA_Init(DMA1_Channel1, &dma);
     DMA_Cmd(DMA1_Channel1, ENABLE);
 
     /* 4. 配置 ADC1：独立模式 + 双通道扫描 + 连续转换 */
     ADC_DeInit(ADC1);
-    adc.ADC_Mode               = ADC_Mode_Independent;
-    adc.ADC_DataAlign          = ADC_DataAlign_Right;
-    adc.ADC_ExternalTrigConv   = ADC_ExternalTrigConv_None;
+    adc.ADC_Mode = ADC_Mode_Independent;
+    adc.ADC_DataAlign = ADC_DataAlign_Right;
+    adc.ADC_ExternalTrigConv = ADC_ExternalTrigConv_None;
     adc.ADC_ContinuousConvMode = ENABLE;
-    adc.ADC_ScanConvMode       = ENABLE;
-    adc.ADC_NbrOfChannel       = ADC1_DMA_CH_NUM;
+    adc.ADC_ScanConvMode = ENABLE;
+    adc.ADC_NbrOfChannel = ADC1_DMA_CH_NUM;
     ADC_Init(ADC1, &adc);
 
     /* 5. 配置规则通道扫描顺序（Rank 与缓冲区列号一致，采样周期 239.5） */
@@ -77,14 +84,15 @@ uint8_t adcx_init(ADC_TypeDef* ADCx)
     /* 6. 使能 ADC1 DMA 请求与 ADC1 外设，并执行上电校准 */
     ADC_DMACmd(ADC1, ENABLE);
     ADC_Cmd(ADC1, ENABLE);
-    delay_us(20);   /* 等待 ADC 内部稳定 */
+    delay_us(20); /* 等待 ADC 内部稳定 */
 
     /* ADC 复位校准 */
     ADC_ResetCalibration(ADC1);
     timeout = ADC_CALIB_TIMEOUT;
     while (ADC_GetResetCalibrationStatus(ADC1) == SET)
     {
-        if (--timeout == 0) return ADC_ERROR;
+        if (--timeout == 0)
+            return ADC_ERROR;
         delay_us(10);
     }
 
@@ -93,13 +101,14 @@ uint8_t adcx_init(ADC_TypeDef* ADCx)
     timeout = ADC_CALIB_TIMEOUT;
     while (ADC_GetCalibrationStatus(ADC1) == SET)
     {
-        if (--timeout == 0) return ADC_ERROR;
+        if (--timeout == 0)
+            return ADC_ERROR;
         delay_us(10);
     }
 
     /* 7. 软件触发一次，此后硬件持续自动扫描并由 DMA 循环更新缓冲区 */
     ADC_SoftwareStartConvCmd(ADC1, ENABLE);
-    delay_ms(1);    /* 16 轮双通道采样约 672us，等待首轮缓冲区填满 */
+    delay_ms(1); /* 16 轮双通道采样约 672us，等待首轮缓冲区填满 */
 
     g_adc1_inited = 1;
     return ADC_EOK;
@@ -114,7 +123,7 @@ uint8_t adcx_init(ADC_TypeDef* ADCx)
  * @retval ADC_EOK        成功
  * @retval ADC_ERROR      参数错误或未初始化
  */
-uint8_t adcx_get_value(ADC_TypeDef* ADCx, uint8_t ADC_Channel, uint8_t ADC_SampleTime, uint16_t *value)
+uint8_t adcx_get_value(ADC_TypeDef *ADCx, uint8_t ADC_Channel, uint8_t ADC_SampleTime, uint16_t *value)
 {
     int8_t col = adc1_channel_to_col(ADC_Channel);
     (void)ADC_SampleTime;
@@ -137,12 +146,12 @@ uint8_t adcx_get_value(ADC_TypeDef* ADCx, uint8_t ADC_Channel, uint8_t ADC_Sampl
  * @retval ADC_EOK        成功
  * @retval ADC_ERROR      参数越界、未初始化或空指针
  */
-uint8_t adcx_get_value_filter(ADC_TypeDef* ADCx, uint8_t ADC_Channel, uint8_t ADC_SampleTime, uint8_t n, uint16_t *value)
+uint8_t adcx_get_value_filter(ADC_TypeDef *ADCx, uint8_t ADC_Channel, uint8_t ADC_SampleTime, uint8_t n, uint16_t *value)
 {
     uint16_t buf[ADC1_DMA_SAMPLE_NUM];
     uint16_t tmp;
-    uint8_t  round, cmp;
-    int8_t   col = adc1_channel_to_col(ADC_Channel);
+    uint8_t round, cmp;
+    int8_t col = adc1_channel_to_col(ADC_Channel);
     (void)ADC_SampleTime;
 
     if (ADCx != ADC1 || value == NULL || !g_adc1_inited || col < 0)
@@ -163,9 +172,9 @@ uint8_t adcx_get_value_filter(ADC_TypeDef* ADCx, uint8_t ADC_Channel, uint8_t AD
         {
             if (buf[round] > buf[cmp])
             {
-                tmp        = buf[round];
+                tmp = buf[round];
                 buf[round] = buf[cmp];
-                buf[cmp]   = tmp;
+                buf[cmp] = tmp;
             }
         }
     }

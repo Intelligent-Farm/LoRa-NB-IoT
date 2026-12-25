@@ -1,22 +1,26 @@
+/**
+ * @file    control_protocol.c
+ * @brief   云端下行控制指令 JSON 解析与打包实现
+ */
 #include "control_protocol.h"
 #include <stdio.h>
 #include <string.h>
 
-static const struct {
+static const struct
+{
     control_device_t device;
     const char *json_name;
 } device_names[] = {
-    { CONTROL_DEVICE_FAN,   "\"fan\"" },
-    { CONTROL_DEVICE_PUMP,  "\"pump\"" },
-    { CONTROL_DEVICE_LIGHT, "\"light\"" },
-    { CONTROL_DEVICE_VALVE, "\"valve\"" },
-    { CONTROL_DEVICE_RELAY, "\"relay\"" }
-};
+    {CONTROL_DEVICE_FAN, "\"fan\""},
+    {CONTROL_DEVICE_PUMP, "\"pump\""},
+    {CONTROL_DEVICE_LIGHT, "\"light\""},
+    {CONTROL_DEVICE_VALVE, "\"valve\""},
+    {CONTROL_DEVICE_RELAY, "\"relay\""}};
 
 static void skip_whitespace(const char **cursor, const char *end)
 {
     while (*cursor < end && (**cursor == ' ' || **cursor == '\t' ||
-                            **cursor == '\r' || **cursor == '\n'))
+                             **cursor == '\r' || **cursor == '\n'))
         (*cursor)++;
 }
 
@@ -34,7 +38,7 @@ int control_protocol_parse(const char *json, size_t len, control_cmd_t *out_cmd)
 {
     const char *cursor;
     const char *end;
-    control_cmd_t command = { CONTROL_DEVICE_UNKNOWN, CONTROL_STATE_OFF };
+    control_cmd_t command = {CONTROL_DEVICE_UNKNOWN, CONTROL_STATE_OFF};
     unsigned int seen = 0;
     unsigned int field;
     size_t i;

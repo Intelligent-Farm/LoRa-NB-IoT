@@ -1,3 +1,7 @@
+/**
+ * @file    acquisition.c
+ * @brief   采集节点五路传感器初始化与周期轮询实现
+ */
 #include "acquisition.h"
 #include "display.h"
 

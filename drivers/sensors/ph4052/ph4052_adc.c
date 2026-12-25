@@ -1,3 +1,7 @@
+/**
+ * @file    ph4052_adc.c
+ * @brief   PH4052 模拟通道（ADC1_CH0）采样实现
+ */
 #include "ph4052_adc.h"
 
 static ADC_TypeDef *g_adc_handle = PH4052_ADC_INTERFACE;
@@ -14,12 +18,12 @@ uint8_t ph4052_adc_init(void)
 
     /* ─── 1. GPIO 初始化（模拟输入）─── */
     PH4052_ADC_GPIO_CLK_ENABLE();
-    gpio.GPIO_Pin   = PH4052_ADC_GPIO_PIN;
-    gpio.GPIO_Mode  = GPIO_Mode_AIN;            //在AIN模式下 GPIO无效 断开GPIO 防止GPIO口输入输出对模拟电压造成干扰
+    gpio.GPIO_Pin = PH4052_ADC_GPIO_PIN;
+    gpio.GPIO_Mode = GPIO_Mode_AIN; // 在AIN模式下 GPIO无效 断开GPIO 防止GPIO口输入输出对模拟电压造成干扰
     GPIO_Init(PH4052_ADC_GPIO_PORT, &gpio);
 
     /* 2. 初始化 ADC 外设（如果尚未初始化） */
-    if (adcx_init(g_adc_handle) != ADC_EOK)   // SH393_ADC_INTERFACE 定义为 ADC1
+    if (adcx_init(g_adc_handle) != ADC_EOK) // SH393_ADC_INTERFACE 定义为 ADC1
         return PH4052_ADC_ERROR;
 
     return PH4052_ADC_EOK;

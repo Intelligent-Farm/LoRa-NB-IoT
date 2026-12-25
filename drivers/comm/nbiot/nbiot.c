@@ -8,9 +8,9 @@
 /* ==================== 内部常量与模块状态 ==================== */
 
 /* AT 命令构建缓冲（预留 2 字节给 \r\n，保证不超出底层 UART TX 缓冲上限） */
-#define NBIOT_AT_CMD_BUF_SIZE   (NBIOT_UART_TX_BUF_SIZE - 2U)
-#define NBIOT_MQTT_QUEUE_SIZE   4U
-#define NBIOT_CGATT_TIMEOUT_MS  2000U
+#define NBIOT_AT_CMD_BUF_SIZE (NBIOT_UART_TX_BUF_SIZE - 2U)
+#define NBIOT_MQTT_QUEUE_SIZE 4U
+#define NBIOT_CGATT_TIMEOUT_MS 2000U
 
 /* NB-IoT MQTT 连接状态标志 (1=已连接, 0=未连接) */
 volatile uint8_t g_nb_mqtt_connected = 0U;
@@ -71,8 +71,7 @@ static void nbiot_on_mqtt_stat(const nbiot_mqtt_stat_t *stat, void *ctx)
 static const nbiot_urc_handlers_t k_urc_handlers = {
     nbiot_on_mqtt_recv,
     nbiot_on_mqtt_recv_error,
-    nbiot_on_mqtt_stat
-};
+    nbiot_on_mqtt_stat};
 
 /**
  * @brief   在清空 UART 接收缓冲前，提取当前帧中夹带的 +ECMTRECV/+ECMTSTAT 推送
@@ -100,13 +99,13 @@ static void nbiot_hw_init(void)
     NBIOT_PWR_GPIO_CLK_ENABLE();
     NBIOT_RESET_GPIO_CLK_ENABLE();
 
-    gpio_init_struct.GPIO_Pin   = NBIOT_PWR_GPIO_PIN;
-    gpio_init_struct.GPIO_Mode  = GPIO_Mode_Out_PP;
+    gpio_init_struct.GPIO_Pin = NBIOT_PWR_GPIO_PIN;
+    gpio_init_struct.GPIO_Mode = GPIO_Mode_Out_PP;
     gpio_init_struct.GPIO_Speed = GPIO_Speed_50MHz;
     GPIO_Init(NBIOT_PWR_GPIO_PORT, &gpio_init_struct);
 
-    gpio_init_struct.GPIO_Pin   = NBIOT_RESET_GPIO_PIN;
-    gpio_init_struct.GPIO_Mode  = GPIO_Mode_Out_PP;
+    gpio_init_struct.GPIO_Pin = NBIOT_RESET_GPIO_PIN;
+    gpio_init_struct.GPIO_Mode = GPIO_Mode_Out_PP;
     gpio_init_struct.GPIO_Speed = GPIO_Speed_50MHz;
     GPIO_Init(NBIOT_RESET_GPIO_PORT, &gpio_init_struct);
 
@@ -488,7 +487,7 @@ uint8_t nbiot_check_sim(void)
  */
 uint8_t nbiot_get_csq(nbiot_csq_t *csq)
 {
-    nbiot_csq_ctx_t ctx = { { 0, 0 }, 0U };
+    nbiot_csq_ctx_t ctx = {{0, 0}, 0U};
     uint8_t ret;
 
     if (csq == NULL)
@@ -511,7 +510,7 @@ uint8_t nbiot_get_csq(nbiot_csq_t *csq)
  */
 uint8_t nbiot_get_creg(nbiot_creg_stat_t *stat)
 {
-    nbiot_creg_ctx_t ctx = { NBIOT_CREG_NOT_REGISTERED, 0U };
+    nbiot_creg_ctx_t ctx = {NBIOT_CREG_NOT_REGISTERED, 0U};
     uint8_t ret;
 
     if (stat == NULL)
@@ -542,7 +541,7 @@ uint8_t nbiot_attach_network(void)
  */
 uint8_t nbiot_is_attached(void)
 {
-    nbiot_cgatt_ctx_t ctx = { 0U, 0U };
+    nbiot_cgatt_ctx_t ctx = {0U, 0U};
     return nbiot_send_and_wait("AT+CGATT?", NBIOT_CGATT_TIMEOUT_MS, nbiot_handle_cgatt_frame, &ctx);
 }
 
@@ -744,7 +743,7 @@ uint8_t nbiot_mqtt_recv(nbiot_mqtt_recv_t *recv)
  */
 uint8_t nbiot_get_timestamp(uint32_t *timestamp)
 {
-    nbiot_cclk_ctx_t ctx = { { 0U, 0U, 0U, 0U, 0U, 0U, '+', 0U }, 0U };
+    nbiot_cclk_ctx_t ctx = {{0U, 0U, 0U, 0U, 0U, 0U, '+', 0U}, 0U};
     uint8_t ret;
 
     if (timestamp == NULL)

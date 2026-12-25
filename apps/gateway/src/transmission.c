@@ -1,3 +1,7 @@
+/**
+ * @file    transmission.c
+ * @brief   网关端 LoRa 与 NB-IoT 通信状态聚合实现
+ */
 #include "transmission.h"
 #include "lora_transmission.h"
 #include "nbiot_transmission.h"

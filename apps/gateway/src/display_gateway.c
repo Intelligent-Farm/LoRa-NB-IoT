@@ -44,26 +44,26 @@ void display_gateway_update(const sensor_data_t *data, const comm_status_t *comm
     {
         switch (s_current_page)
         {
-            case GATEWAY_PAGE_ENV:
-                need_refresh = display_env_data_changed(data, &s_last_data);
-                break;
+        case GATEWAY_PAGE_ENV:
+            need_refresh = display_env_data_changed(data, &s_last_data);
+            break;
 
-            case GATEWAY_PAGE_SOIL:
-                need_refresh = display_soil_data_changed(data, &s_last_data);
-                break;
+        case GATEWAY_PAGE_SOIL:
+            need_refresh = display_soil_data_changed(data, &s_last_data);
+            break;
 
-            case GATEWAY_PAGE_COMM:
-                if (comm != NULL &&
-                    (comm->lora_ready != s_last_comm.lora_ready ||
-                     comm->nbiot_connected != s_last_comm.nbiot_connected ||
-                     comm->nbiot_rssi != s_last_comm.nbiot_rssi))
-                {
-                    need_refresh = 1U;
-                }
-                break;
+        case GATEWAY_PAGE_COMM:
+            if (comm != NULL &&
+                (comm->lora_ready != s_last_comm.lora_ready ||
+                 comm->nbiot_connected != s_last_comm.nbiot_connected ||
+                 comm->nbiot_rssi != s_last_comm.nbiot_rssi))
+            {
+                need_refresh = 1U;
+            }
+            break;
 
-            default:
-                break;
+        default:
+            break;
         }
     }
 
@@ -84,36 +84,36 @@ void display_gateway_update(const sensor_data_t *data, const comm_status_t *comm
 
     switch (s_current_page)
     {
-        case GATEWAY_PAGE_ENV:
-            display_draw_env_page(data);
-            break;
+    case GATEWAY_PAGE_ENV:
+        display_draw_env_page(data);
+        break;
 
-        case GATEWAY_PAGE_SOIL:
-            display_draw_soil_page(data);
-            break;
+    case GATEWAY_PAGE_SOIL:
+        display_draw_soil_page(data);
+        break;
 
-        case GATEWAY_PAGE_COMM:
-            display_draw_header(16, "Gateway [3/3]");
-            if (comm != NULL)
-            {
-                oled_set_cursor(&oled, 0, 30);
-                oled_printf(&oled, "LoRa: %s", comm->lora_ready ? "Ready" : "Busy");
-                oled_set_cursor(&oled, 0, 46);
-                oled_printf(&oled, "NB-IoT: %s", comm->nbiot_connected ? "Connected" : "Disconn");
-                oled_set_cursor(&oled, 0, 62);
-                oled_printf(&oled, "NB CSQ: %d", (int)comm->nbiot_rssi);
-            }
-            else
-            {
-                oled_set_cursor(&oled, 0, 36);
-                oled_draw_string(&oled, "LoRa: ?");
-                oled_set_cursor(&oled, 0, 58);
-                oled_draw_string(&oled, "NB-IoT: ?");
-            }
-            break;
+    case GATEWAY_PAGE_COMM:
+        display_draw_header(16, "Gateway [3/3]");
+        if (comm != NULL)
+        {
+            oled_set_cursor(&oled, 0, 30);
+            oled_printf(&oled, "LoRa: %s", comm->lora_ready ? "Ready" : "Busy");
+            oled_set_cursor(&oled, 0, 46);
+            oled_printf(&oled, "NB-IoT: %s", comm->nbiot_connected ? "Connected" : "Disconn");
+            oled_set_cursor(&oled, 0, 62);
+            oled_printf(&oled, "NB CSQ: %d", (int)comm->nbiot_rssi);
+        }
+        else
+        {
+            oled_set_cursor(&oled, 0, 36);
+            oled_draw_string(&oled, "LoRa: ?");
+            oled_set_cursor(&oled, 0, 58);
+            oled_draw_string(&oled, "NB-IoT: ?");
+        }
+        break;
 
-        default:
-            break;
+    default:
+        break;
     }
 
     oled_send_buffer(&oled);

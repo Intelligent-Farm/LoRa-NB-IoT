@@ -1,30 +1,37 @@
-#ifndef __SH393_ADC_H
-#define __SH393_ADC_H
+/**
+ * @file    sh393_adc.h
+ * @brief   SH393 土壤湿度传感器 ADC 底层采样接口
+ */
+#ifndef DRIVERS_SH393_ADC_H
+#define DRIVERS_SH393_ADC_H
 
 #include <stddef.h>
 #include "stm32f10x.h"
+#include "board_config.h"
 #include "delay.h"
 #include "adc.h"
 
-/* ────────── 硬件引脚与 ADC 定义 ────────── */
-#define SH393_ADC_GPIO_PORT           GPIOA
-#define SH393_ADC_GPIO_PIN            GPIO_Pin_1
-#define SH393_ADC_GPIO_CLK_ENABLE()   do{ RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOA, ENABLE); }while(0)
+/* ==================== 板级引脚与 ADC 映射（来源：board_node.h） ==================== */
 
-#define SH393_ADC_INTERFACE           ADC1
-#define SH393_ADC_CHANNEL             ADC_Channel_1
-#define SH393_ADC_SAMPLE_TIME         ADC_SampleTime_239Cycles5
-#define SH393_ADC_CLK_ENABLE()        do{ RCC_APB2PeriphClockCmd(RCC_APB2Periph_ADC1, ENABLE); }while(0)
+#define SH393_ADC_GPIO_PORT         BOARD_SH393_ADC_GPIO_PORT
+#define SH393_ADC_GPIO_PIN          BOARD_SH393_ADC_GPIO_PIN
+#define SH393_ADC_GPIO_CLK_ENABLE() BOARD_SH393_ADC_GPIO_CLK_ENABLE()
 
-/* ADC 硬件校准超时，约 100ms（仅用于上电初始化） */
-#define  SH393_ADC_TIMEOUT            ADC_CALIB_TIMEOUT
+#define SH393_ADC_INTERFACE         BOARD_SH393_ADC_INTERFACE
+#define SH393_ADC_CHANNEL           BOARD_SH393_ADC_CHANNEL
+#define SH393_ADC_SAMPLE_TIME       BOARD_SH393_ADC_SAMPLE_TIME
+#define SH393_ADC_CLK_ENABLE()      BOARD_SH393_ADC_CLK_ENABLE()
 
-/* ────────── 错误码 ────────── */
-#define SH393_ADC_EOK                ADC_EOK
-#define SH393_ADC_ERROR              ADC_ERROR
+#define SH393_ADC_TIMEOUT           ADC_CALIB_TIMEOUT
 
-/* ────────── 函数声明 ────────── */
-uint8_t sh393_adc_init(void);                    /* 初始化 ADC 通道，成功返回 SH393_ADC_EOK */
-uint8_t sh393_adc_read(uint16_t *value);        /* 读取一次 ADC 原始值，成功返回 SH393_ADC_EOK */
+/* ==================== 错误码 ==================== */
 
-#endif /* __SH393_ADC_H */
+#define SH393_ADC_EOK   ADC_EOK
+#define SH393_ADC_ERROR ADC_ERROR
+
+/* ==================== 对外接口 ==================== */
+
+uint8_t sh393_adc_init(void);
+uint8_t sh393_adc_read(uint16_t *value);
+
+#endif /* DRIVERS_SH393_ADC_H */

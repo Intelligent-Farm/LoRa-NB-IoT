@@ -52,46 +52,46 @@ void display_actuator_update(const actuator_display_status_t *status, uint8_t ke
 
     switch (s_current_page)
     {
-        case ACTUATOR_PAGE_STATE:
-            display_draw_header(12, "Actuator [1/2]");
-            if (status != NULL)
-            {
-                oled_set_cursor(&oled, 0, 32);
-                oled_printf(&oled, "Fan:%s Pump:%s",
-                            status->fan_on ? "ON " : "OFF",
-                            status->pump_on ? "ON" : "OFF");
-                oled_set_cursor(&oled, 0, 46);
-                oled_printf(&oled, "Lgt:%s Vlv:%s",
-                            status->light_on ? "ON " : "OFF",
-                            status->valve_on ? "ON" : "OFF");
-                oled_set_cursor(&oled, 0, 60);
-                oled_printf(&oled, "Relay: %s", status->relay_on ? "ON" : "OFF");
-            }
-            else
-            {
-                oled_set_cursor(&oled, 0, 40);
-                oled_draw_string(&oled, "State: N/A");
-            }
-            break;
+    case ACTUATOR_PAGE_STATE:
+        display_draw_header(12, "Actuator [1/2]");
+        if (status != NULL)
+        {
+            oled_set_cursor(&oled, 0, 32);
+            oled_printf(&oled, "Fan:%s Pump:%s",
+                        status->fan_on ? "ON " : "OFF",
+                        status->pump_on ? "ON" : "OFF");
+            oled_set_cursor(&oled, 0, 46);
+            oled_printf(&oled, "Lgt:%s Vlv:%s",
+                        status->light_on ? "ON " : "OFF",
+                        status->valve_on ? "ON" : "OFF");
+            oled_set_cursor(&oled, 0, 60);
+            oled_printf(&oled, "Relay: %s", status->relay_on ? "ON" : "OFF");
+        }
+        else
+        {
+            oled_set_cursor(&oled, 0, 40);
+            oled_draw_string(&oled, "State: N/A");
+        }
+        break;
 
-        case ACTUATOR_PAGE_LINK:
-            display_draw_header(10, "Actu LoRa [2/2]");
-            if (status != NULL)
-            {
-                oled_set_cursor(&oled, 0, 34);
-                oled_printf(&oled, "LoRa: %s", status->lora_ready ? "Ready" : "Busy");
-                oled_set_cursor(&oled, 0, 52);
-                oled_printf(&oled, "Cmd RX: %lu", (unsigned long)status->cmd_count);
-            }
-            else
-            {
-                oled_set_cursor(&oled, 0, 40);
-                oled_draw_string(&oled, "LoRa: ?");
-            }
-            break;
+    case ACTUATOR_PAGE_LINK:
+        display_draw_header(10, "Actu LoRa [2/2]");
+        if (status != NULL)
+        {
+            oled_set_cursor(&oled, 0, 34);
+            oled_printf(&oled, "LoRa: %s", status->lora_ready ? "Ready" : "Busy");
+            oled_set_cursor(&oled, 0, 52);
+            oled_printf(&oled, "Cmd RX: %lu", (unsigned long)status->cmd_count);
+        }
+        else
+        {
+            oled_set_cursor(&oled, 0, 40);
+            oled_draw_string(&oled, "LoRa: ?");
+        }
+        break;
 
-        default:
-            break;
+    default:
+        break;
     }
 
     oled_send_buffer(&oled);

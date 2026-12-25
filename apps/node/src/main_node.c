@@ -2,15 +2,16 @@
  * @file    main_node.c
  * @brief   采集节点（DEVICE_NODE）主程序入口
  */
+#include "acquisition.h"
+#include "app_config.h"
+#include "buzzer.h"
+#include "control_node.h"
+#include "delay.h"
+#include "display_node.h"
+#include "key.h"
+#include "lora_transmission.h"
 #include "stm32f10x.h"
 #include "system_init.h"
-#include "delay.h"
-#include "key.h"
-#include "buzzer.h"
-#include "display_node.h"
-#include "acquisition.h"
-#include "control_node.h"
-#include "lora_transmission.h"
 
 #if !defined(DEVICE_NODE) || defined(DEVICE_GATEWAY) || defined(DEVICE_ACTUATOR)
 #error "main_node.c must only be compiled for the node (DEVICE_NODE) target"
@@ -21,10 +22,10 @@ int main(void)
     system_common_init();
 
     /* ─── 初始化硬件与通信 ─── */
-    transmission_lora_init();      /* 发送端仅初始化 LoRa 模块 */
+    transmission_lora_init(); /* 发送端仅初始化 LoRa 模块 */
     buzzer_beep_scene(BUZZER_SCENE_OK, BUZZER_MODE_INTERMITTENT, BUZZER_RHYTHM_SLOW, 1000);
 
-    acquisition_init();            /* 初始化传感器采集外设 */
+    acquisition_init(); /* 初始化传感器采集外设 */
 
     buzzer_beep_scene(BUZZER_SCENE_OK, BUZZER_MODE_INTERMITTENT, BUZZER_RHYTHM_SLOW, 1000);
 
@@ -32,11 +33,11 @@ int main(void)
     sensor_data_t local_data = {0};
     node_display_status_t node_status = {0};
 
-    /* 调度器时间锚点 (单位: 毫秒) */
+    /* 调度器时间锚点（单位：毫秒，周期集中配置于 app_config.h） */
     uint32_t last_collect_ms = 0;
     uint32_t last_send_ms = 0;
-    const uint32_t COLLECT_INTERVAL_MS = 1000;  /* 采集周期: 1秒 */
-    const uint32_t SEND_INTERVAL_MS = 5000;     /* 发送周期: 5秒 */
+    const uint32_t COLLECT_INTERVAL_MS = APP_NODE_COLLECT_INTERVAL_MS;
+    const uint32_t SEND_INTERVAL_MS = APP_NODE_SEND_INTERVAL_MS;
 
     /* 清空启动/传感器初始化期间串口残留的 AT 应答或半帧，避免开机误报 Control error */
     transmission_lora_flush_rx();

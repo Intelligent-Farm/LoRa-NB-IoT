@@ -2,8 +2,8 @@
  * @file    lora_protocol.h
  * @brief   ATK-LORA-01 AT 指令序列化与响应/透传帧反序列化接口（纯协议层，无硬件依赖）
  */
-#ifndef __LORA_PROTOCOL_H
-#define __LORA_PROTOCOL_H
+#ifndef DRIVERS_LORA_PROTOCOL_H
+#define DRIVERS_LORA_PROTOCOL_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -150,4 +150,4 @@ lora_resp_status_t lora_proto_parse_ack(const char *frame, const char *expected_
 int lora_proto_extract_json_frame(const uint8_t *raw, size_t raw_len,
                                   const char **out_start, size_t *out_len);
 
-#endif /* __LORA_PROTOCOL_H */
+#endif /* DRIVERS_LORA_PROTOCOL_H */

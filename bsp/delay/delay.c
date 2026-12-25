@@ -1,10 +1,13 @@
+/**
+ * @file    delay.c
+ * @brief   基于 SysTick 的毫秒/微秒延时与全局时基实现
+ */
 #include "delay.h"
 
-__IO uint32_t ulTicks;// 全局毫秒计数器
+__IO uint32_t ulTicks; // 全局毫秒计数器
 
-static uint8_t delay_initialized_flag = 0;// 延迟函数初始化标志
-static float us_per_mini_tick;// 每毫秒对应的微秒数
-
+static uint8_t delay_initialized_flag = 0; // 延迟函数初始化标志
+static float us_per_mini_tick;             // 每毫秒对应的微秒数
 
 /**
  * @brief       初始化 SysTick 为 1ms 滴答中断（使用 CMSIS 库函数）
@@ -43,7 +46,9 @@ void delay_ms(uint32_t Delay)
     systick_init();
 
     uint32_t start = ulTicks;
-    while ((uint32_t)(ulTicks - start) < Delay) {}
+    while ((uint32_t)(ulTicks - start) < Delay)
+    {
+    }
 }
 
 /**
@@ -52,9 +57,9 @@ void delay_ms(uint32_t Delay)
  */
 uint32_t get_ms(void)
 {
-	systick_init();
-	
-	return ulTicks;
+    systick_init();
+
+    return ulTicks;
 }
 
 /**
@@ -63,29 +68,29 @@ uint32_t get_ms(void)
  */
 uint64_t get_us(void)
 {
-	systick_init();
-	
-	uint64_t tick;
-	uint32_t mini_tick;
-	
-	SysTick->CTRL &= ~SysTick_CTRL_COUNTFLAG; // 清除COUNTFLAG
-	
-	tick = ulTicks; 			// 读取毫秒值
-	mini_tick = SysTick->VAL; 	// 读取SYSTICK的值
-	
-	// 直到无溢出标志
-	// 读取COUNTERFLAG也会清除它的值
-	while(SysTick->CTRL & SysTick_CTRL_COUNTFLAG) 
-	{
-		mini_tick = SysTick->VAL;
-		tick = ulTicks;
-	}
-	
-	// 换算成微秒
-	tick *= 1000; // 毫秒部分乘以1000
-	tick += (uint32_t)((SysTick->LOAD - mini_tick) * us_per_mini_tick); // 小数部分折算成微秒
-	
-	return tick;
+    systick_init();
+
+    uint64_t tick;
+    uint32_t mini_tick;
+
+    SysTick->CTRL &= ~SysTick_CTRL_COUNTFLAG; // 清除COUNTFLAG
+
+    tick = ulTicks;           // 读取毫秒值
+    mini_tick = SysTick->VAL; // 读取SYSTICK的值
+
+    // 直到无溢出标志
+    // 读取COUNTERFLAG也会清除它的值
+    while (SysTick->CTRL & SysTick_CTRL_COUNTFLAG)
+    {
+        mini_tick = SysTick->VAL;
+        tick = ulTicks;
+    }
+
+    // 换算成微秒
+    tick *= 1000;                                                       // 毫秒部分乘以1000
+    tick += (uint32_t)((SysTick->LOAD - mini_tick) * us_per_mini_tick); // 小数部分折算成微秒
+
+    return tick;
 }
 
 /**
@@ -94,9 +99,10 @@ uint64_t get_us(void)
  */
 void delay_us(uint32_t us)
 {
-	systick_init();
-	
-	uint64_t expiredTime = get_us() + us + 1;
-	
-	while(get_us() < expiredTime);
+    systick_init();
+
+    uint64_t expiredTime = get_us() + us + 1;
+
+    while (get_us() < expiredTime)
+        ;
 }

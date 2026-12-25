@@ -2,8 +2,8 @@
  * @file    nbiot_protocol.h
  * @brief   GA7 NB-IoT AT 指令序列化与响应/URC 反序列化接口（纯协议层，无硬件依赖）
  */
-#ifndef __NBIOT_PROTOCOL_H
-#define __NBIOT_PROTOCOL_H
+#ifndef DRIVERS_NBIOT_PROTOCOL_H
+#define DRIVERS_NBIOT_PROTOCOL_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -191,4 +191,4 @@ int nbiot_proto_parse_mqtt_stat_line(const char *line, nbiot_mqtt_stat_t *out_st
  */
 void nbiot_proto_scan_urc(const char *frame, const nbiot_urc_handlers_t *handlers, void *ctx);
 
-#endif /* __NBIOT_PROTOCOL_H */
+#endif /* DRIVERS_NBIOT_PROTOCOL_H */

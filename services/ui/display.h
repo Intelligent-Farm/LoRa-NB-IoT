@@ -2,8 +2,8 @@
  * @file    display.h
  * @brief   多角色共用 OLED 显示基础接口（清屏、错误横幅驻留与通用传感器页渲染）
  */
-#ifndef __DISPLAY_H
-#define __DISPLAY_H
+#ifndef SERVICES_DISPLAY_H
+#define SERVICES_DISPLAY_H
 
 #include <stdint.h>
 #include "sensor_data.h"
@@ -18,7 +18,7 @@
 #define PH_THRESHOLD          0.1f   /* pH 变化超过 0.1 才刷新 */
 #define CO2_THRESHOLD         100.0f /* CO2 变化超过 100 ppm 才刷新 */
 
-#define DISPLAY_ERROR_HOLD_MS 1500U  /* 错误提示驻留时长 (ms) */
+#define DISPLAY_ERROR_HOLD_MS 1500U /* 错误提示驻留时长 (ms) */
 
 /* 浮点绝对值宏 */
 #define ABS_DIFF(a, b) ((a) > (b) ? ((a) - (b)) : ((b) - (a)))
@@ -40,4 +40,4 @@ void display_draw_soil_page(const sensor_data_t *data);
 uint8_t display_env_data_changed(const sensor_data_t *cur, const sensor_data_t *prev);
 uint8_t display_soil_data_changed(const sensor_data_t *cur, const sensor_data_t *prev);
 
-#endif /* __DISPLAY_H */
+#endif /* SERVICES_DISPLAY_H */

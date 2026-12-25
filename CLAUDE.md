@@ -53,11 +53,11 @@ LoRa-NB-IoT/
 │   ├── protocol/             # sensor_data.h, sensor_protocol.c/h, control_data.h, control_protocol.c/h
 │   ├── transport/            # transmission_types.h, lora_transmission.c/h, nbiot_transmission.c/h
 │   ├── ui/                   # display.c/h (shared OLED base & env/soil pages)
-│   └── system/               # system_init.c/h, stm32f10x_it.c/h, stm32f10x_conf.h
-├── apps/                     # L5: Symmetric per-role applications (inc/ + src/ only)
-│   ├── node/                 # main_node, acquisition, control_node, display_node
-│   ├── gateway/              # main_gateway, transmission, control_gateway, display_gateway
-│   └── actuator/             # main_actuator, control_actuator, display_actuator (reserved skeleton)
+│   └── system/               # system_init.c/h, board_config.h, app_config.h, stm32f10x_it.c/h, stm32f10x_conf.h
+├── apps/                     # L5: Symmetric per-role applications (inc/ + src/ only, each with board_<role>.h)
+│   ├── node/                 # board_node.h, main_node, acquisition, control_node, display_node
+│   ├── gateway/              # board_gateway.h, main_gateway, transmission, control_gateway, display_gateway
+│   └── actuator/             # board_actuator.h, main_actuator, control_actuator, display_actuator (reserved skeleton)
 ├── .eide/                    # EIDE project config & ST-Link serial configs
 ├── flash.ps1                 # Single source of truth for build, -SyncEide & dual ST-Link flash
 └── 清理.cmd                   # Local build/IDE cache cleanup script

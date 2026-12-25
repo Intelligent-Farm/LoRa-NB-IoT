@@ -1,0 +1,45 @@
+/**
+ * @file    app_config.h
+ * @brief   全局业务与通信参数集中配置（调度周期、LoRa 射频参数、NB-IoT MQTT 参数）
+ * @note    修改云端地址、LoRa 信道或采集频率时，统一在本文件调整，无需改动驱动源码。
+ */
+#ifndef SERVICES_APP_CONFIG_H
+#define SERVICES_APP_CONFIG_H
+
+/* ==================== 采集节点调度周期（毫秒） ==================== */
+
+#define APP_NODE_COLLECT_INTERVAL_MS 1000U /* 传感器采集周期：1 秒 */
+#define APP_NODE_SEND_INTERVAL_MS    5000U /* LoRa 数据上报周期：5 秒 */
+
+/* ==================== LoRa 通信与射频参数 ==================== */
+
+#define APP_LORA_UART_BAUDRATE 115200U
+#define APP_LORA_ADDR          2U                      /* 设备地址 */
+#define APP_LORA_WLRATE        LORA_WLRATE_19K2        /* 空中速率 19.2kbps */
+#define APP_LORA_CHANNEL       20U                     /* 通信信道 */
+#define APP_LORA_TPOWER        LORA_TPOWER_20DBM       /* 发射功率 20dBm */
+#define APP_LORA_WORKMODE      LORA_WORKMODE_NORMAL    /* 一般工作模式 */
+#define APP_LORA_TMODE         LORA_TMODE_TT           /* 透明传输模式 */
+#define APP_LORA_WLTIME        LORA_WLTIME_1S          /* 休眠唤醒时间 */
+#define APP_LORA_UARTRATE      LORA_UARTRATE_115200BPS /* 模块串口波特率 */
+#define APP_LORA_UARTPARI      LORA_UARTPARI_NONE      /* 无校验 */
+
+/* ==================== NB-IoT 与 MQTT 云端参数 ==================== */
+
+#define APP_NBIOT_UART_BAUDRATE         115200U
+#define APP_NBIOT_MQTT_SOCKET_ID        0U
+#define APP_NBIOT_MQTT_HOST             "122.51.36.76"
+#define APP_NBIOT_MQTT_PORT             1883U
+#define APP_NBIOT_MQTT_CLIENT_ID        "myClient123"
+#define APP_NBIOT_MQTT_USERNAME         "user1"
+#define APP_NBIOT_MQTT_PASSWORD         "pass123"
+
+#define APP_NBIOT_TOPIC_SENSOR          "farm/sensor/collect"
+#define APP_NBIOT_TOPIC_CONTROL         "farm/control/set"
+
+#define APP_NBIOT_ATTACH_TIMEOUT_MS     20000U /* 开机附着网络最大等待时间 */
+#define APP_NBIOT_RECONNECT_INTERVAL_MS 15000U /* 断线自动重连冷却周期 */
+#define APP_NBIOT_SEND_FAIL_THRESHOLD   3U     /* 连续发布失败触发重连的阈值 */
+#define APP_NBIOT_CSQ_QUERY_INTERVAL_MS 10000U /* 信号质量 CSQ 节流查询周期 */
+
+#endif /* SERVICES_APP_CONFIG_H */

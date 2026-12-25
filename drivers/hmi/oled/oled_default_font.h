@@ -1,3 +1,7 @@
+/**
+ * @file    oled_default_font.h
+ * @brief   OLED 默认 8x8 ASCII 点阵字库数据表
+ */
 #ifndef default_font_H_
 #define default_font_H_
 

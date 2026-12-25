@@ -1,3 +1,7 @@
+/**
+ * @file    key.c
+ * @brief   非阻塞按键状态机与 1ms 中断消抖锁存实现
+ */
 #include "key.h"
 
 #define KEY_EVENT_QUEUE_SIZE 8U
@@ -21,18 +25,18 @@ static volatile uint8_t ks_evt_tail = 0;
 static void key_hw_init(void)
 {
     GPIO_InitTypeDef gpio_init_struct;
-    KEY0_GPIO_CLK_ENABLE();                                 /* KEY0时钟使能 */
-    KEY1_GPIO_CLK_ENABLE();                                 /* KEY1时钟使能 */
+    KEY0_GPIO_CLK_ENABLE(); /* KEY0时钟使能 */
+    KEY1_GPIO_CLK_ENABLE(); /* KEY1时钟使能 */
 
-    gpio_init_struct.GPIO_Pin = KEY0_GPIO_PIN;              /* KEY0引脚 */
-    gpio_init_struct.GPIO_Mode = GPIO_Mode_IPD;             /* 输入下拉 */
-    gpio_init_struct.GPIO_Speed = GPIO_Speed_50MHz;         /* 可调高速 */
-    GPIO_Init(KEY0_GPIO_PORT, &gpio_init_struct);           /* KEY0引脚模式设置,下拉输入 */
+    gpio_init_struct.GPIO_Pin = KEY0_GPIO_PIN;      /* KEY0引脚 */
+    gpio_init_struct.GPIO_Mode = GPIO_Mode_IPD;     /* 输入下拉 */
+    gpio_init_struct.GPIO_Speed = GPIO_Speed_50MHz; /* 可调高速 */
+    GPIO_Init(KEY0_GPIO_PORT, &gpio_init_struct);   /* KEY0引脚模式设置,下拉输入 */
 
-    gpio_init_struct.GPIO_Pin = KEY1_GPIO_PIN;              /* KEY1引脚 */
-    gpio_init_struct.GPIO_Mode = GPIO_Mode_IPD;             /* 输入下拉 */
-    gpio_init_struct.GPIO_Speed = GPIO_Speed_50MHz;         /* 可调高速 */
-    GPIO_Init(KEY1_GPIO_PORT, &gpio_init_struct);           /* KEY1引脚模式设置,下拉输入 */
+    gpio_init_struct.GPIO_Pin = KEY1_GPIO_PIN;      /* KEY1引脚 */
+    gpio_init_struct.GPIO_Mode = GPIO_Mode_IPD;     /* 输入下拉 */
+    gpio_init_struct.GPIO_Speed = GPIO_Speed_50MHz; /* 可调高速 */
+    GPIO_Init(KEY1_GPIO_PORT, &gpio_init_struct);   /* KEY1引脚模式设置,下拉输入 */
 }
 
 void key_init(void)
@@ -92,51 +96,62 @@ uint8_t key_pop_event(void)
 uint8_t key_scan_noblock(uint32_t now_ms)
 {
     uint8_t raw = 0;
-    if (KEY0 == Bit_SET)      raw = KEY0_PRES;
-    else if (KEY1 == Bit_SET) raw = KEY1_PRES;
+    if (KEY0 == Bit_SET)
+        raw = KEY0_PRES;
+    else if (KEY1 == Bit_SET)
+        raw = KEY1_PRES;
 
-    switch (ks_state) {
-        case KS_IDLE:
-            if (raw) {
-                ks_last_raw = raw;
-                ks_tick = now_ms;
-                ks_state = KS_PRESS_DEBOUNCE;
-            }
-            break;
+    switch (ks_state)
+    {
+    case KS_IDLE:
+        if (raw)
+        {
+            ks_last_raw = raw;
+            ks_tick = now_ms;
+            ks_state = KS_PRESS_DEBOUNCE;
+        }
+        break;
 
-        case KS_PRESS_DEBOUNCE:
-            if (now_ms - ks_tick >= 20) {   // 20ms 消抖
-                if (raw == ks_last_raw) {
-                    ks_pending_val = ks_last_raw;
-                    ks_state = KS_PRESSED;
-                } else {
-                    ks_state = KS_IDLE;
-                }
+    case KS_PRESS_DEBOUNCE:
+        if (now_ms - ks_tick >= 20)
+        { // 20ms 消抖
+            if (raw == ks_last_raw)
+            {
+                ks_pending_val = ks_last_raw;
+                ks_state = KS_PRESSED;
             }
-            break;
+            else
+            {
+                ks_state = KS_IDLE;
+            }
+        }
+        break;
 
-        case KS_PRESSED:
-            if (!raw) {
-                ks_tick = now_ms;
-                ks_state = KS_RELEASE_DEBOUNCE;
-            }
-            break;
+    case KS_PRESSED:
+        if (!raw)
+        {
+            ks_tick = now_ms;
+            ks_state = KS_RELEASE_DEBOUNCE;
+        }
+        break;
 
-        case KS_RELEASE_DEBOUNCE:
-            if (now_ms - ks_tick >= 20) {
-                if (!raw) {
-                    // 释放稳定，返回锁存的键值
-                    uint8_t ret = ks_pending_val;
-                    ks_pending_val = 0;
-                    ks_state = KS_IDLE;
-                    return ret;
-                } else {
-                    ks_state = KS_PRESSED;
-                }
+    case KS_RELEASE_DEBOUNCE:
+        if (now_ms - ks_tick >= 20)
+        {
+            if (!raw)
+            {
+                // 释放稳定，返回锁存的键值
+                uint8_t ret = ks_pending_val;
+                ks_pending_val = 0;
+                ks_state = KS_IDLE;
+                return ret;
             }
-            break;
+            else
+            {
+                ks_state = KS_PRESSED;
+            }
+        }
+        break;
     }
     return 0;
 }
-
-

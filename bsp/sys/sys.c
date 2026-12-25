@@ -1,7 +1,11 @@
+/**
+ * @file    sys.c
+ * @brief   STM32F10x 系统时钟（72MHz）与核心控制 BSP 实现
+ */
 #include "sys.h"
-#include "stm32f10x_rcc.h"
 #include "stm32f10x_flash.h"
 #include "stm32f10x_pwr.h"
+#include "stm32f10x_rcc.h"
 
 /**
  * @brief       设置中断向量表偏移地址
@@ -53,7 +57,7 @@ void sys_intx_enable(void)
  */
 void sys_msr_msp(uint32_t addr)
 {
-    __set_MSP(addr);  /* 设置栈顶地址 */
+    __set_MSP(addr); /* 设置栈顶地址 */
 }
 
 /**
@@ -64,7 +68,7 @@ void sys_msr_msp(uint32_t addr)
 void sys_standby(void)
 {
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_PWR, ENABLE); /* 使能电源时钟 */
-    PWR_EnterSTANDBYMode();                              /* 进入待机模式 */
+    PWR_EnterSTANDBYMode();                             /* 进入待机模式 */
 }
 
 /**
@@ -88,37 +92,40 @@ void sys_stm32_clock_init(uint32_t plln)
     // ErrorStatus ret = SUCCESS;
     uint32_t PLLMulTable[] = {
         /* 索引0~1不用，从plln=2开始对应 */
-        RCC_PLLMul_2,   RCC_PLLMul_3,   RCC_PLLMul_4,   RCC_PLLMul_5,
-        RCC_PLLMul_6,   RCC_PLLMul_7,   RCC_PLLMul_8,   RCC_PLLMul_9,
-        RCC_PLLMul_10,  RCC_PLLMul_11,  RCC_PLLMul_12,  RCC_PLLMul_13,
-        RCC_PLLMul_14,  RCC_PLLMul_15,  RCC_PLLMul_16
-    };
+        RCC_PLLMul_2, RCC_PLLMul_3, RCC_PLLMul_4, RCC_PLLMul_5,
+        RCC_PLLMul_6, RCC_PLLMul_7, RCC_PLLMul_8, RCC_PLLMul_9,
+        RCC_PLLMul_10, RCC_PLLMul_11, RCC_PLLMul_12, RCC_PLLMul_13,
+        RCC_PLLMul_14, RCC_PLLMul_15, RCC_PLLMul_16};
 
     /* 参数有效性检查 */
     if (plln < 2 || plln > 16)
     {
-        while (1);  /* 倍频系数错误，死循环 */
+        while (1)
+            ; /* 倍频系数错误，死循环 */
     }
 
     /* 使能HSE */
     RCC_HSEConfig(RCC_HSE_ON);
-    while (RCC_GetFlagStatus(RCC_FLAG_HSERDY) == RESET);  /* 等待HSE就绪 */
+    while (RCC_GetFlagStatus(RCC_FLAG_HSERDY) == RESET)
+        ; /* 等待HSE就绪 */
 
     /* 配置FLASH预取缓冲和等待周期 */
     FLASH_PrefetchBufferCmd(FLASH_PrefetchBuffer_Enable);
-    FLASH_SetLatency(FLASH_Latency_2);  /* 72MHz需要2个等待周期 */
+    FLASH_SetLatency(FLASH_Latency_2); /* 72MHz需要2个等待周期 */
 
     /* 配置AHB、APB1、APB2预分频 */
-    RCC_HCLKConfig(RCC_SYSCLK_Div1);      /* HCLK = SYSCLK */
-    RCC_PCLK1Config(RCC_HCLK_Div2);       /* PCLK1 = HCLK/2 */
-    RCC_PCLK2Config(RCC_HCLK_Div1);       /* PCLK2 = HCLK */
+    RCC_HCLKConfig(RCC_SYSCLK_Div1); /* HCLK = SYSCLK */
+    RCC_PCLK1Config(RCC_HCLK_Div2);  /* PCLK1 = HCLK/2 */
+    RCC_PCLK2Config(RCC_HCLK_Div1);  /* PCLK2 = HCLK */
 
     /* 配置PLL */
     RCC_PLLConfig(RCC_PLLSource_HSE_Div1, PLLMulTable[plln - 2]); /* HSE不分频作为PLL输入 */
     RCC_PLLCmd(ENABLE);
-    while (RCC_GetFlagStatus(RCC_FLAG_PLLRDY) == RESET);  /* 等待PLL就绪 */
+    while (RCC_GetFlagStatus(RCC_FLAG_PLLRDY) == RESET)
+        ; /* 等待PLL就绪 */
 
     /* 选择PLL作为系统时钟源 */
     RCC_SYSCLKConfig(RCC_SYSCLKSource_PLLCLK);
-    while (RCC_GetSYSCLKSource() != 0x08);  /* 0x08表示PLL作为系统时钟 */
+    while (RCC_GetSYSCLKSource() != 0x08)
+        ; /* 0x08表示PLL作为系统时钟 */
 }

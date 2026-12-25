@@ -2,8 +2,8 @@
  * @file    nbiot.h
  * @brief   GA7 NB-IoT 模块硬件控制、AT 事务驱动与 MQTT 接收队列接口
  */
-#ifndef __NBIOT_H
-#define __NBIOT_H
+#ifndef DRIVERS_NBIOT_H
+#define DRIVERS_NBIOT_H
 
 #include <string.h>
 #include <stdio.h>
@@ -11,33 +11,34 @@
 #include "nbiot_protocol.h"
 #include "nbiot_usart.h"
 #include "stm32f10x.h"
+#include "board_config.h"
 #include "delay.h"
 #include "sys.h"
 
 /* AT响应等待超时时间（毫秒） */
-#define NBIOT_AT_TIMEOUT              5000U   /* 普通命令超时 */
-#define NBIOT_MQTT_TIMEOUT            15000U  /* MQTT 打开/连接/订阅超时 */
-#define NBIOT_LONG_TIMEOUT            50000U  /* 长操作超时（网络注册等） */
+#define NBIOT_AT_TIMEOUT   5000U  /* 普通命令超时 */
+#define NBIOT_MQTT_TIMEOUT 15000U /* MQTT 打开/连接/订阅超时 */
+#define NBIOT_LONG_TIMEOUT 50000U /* 长操作超时（网络注册等） */
 
-/* ---------- 硬件引脚定义 ---------- */
-#define NBIOT_PWR_GPIO_PORT           GPIOC
-#define NBIOT_PWR_GPIO_PIN            GPIO_Pin_13
-#define NBIOT_PWR_GPIO_CLK_ENABLE()   do { RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOC, ENABLE); } while (0)
+/* ==================== 板级引脚映射（来源：board_gateway.h） ==================== */
+#define NBIOT_PWR_GPIO_PORT           BOARD_NBIOT_PWR_GPIO_PORT
+#define NBIOT_PWR_GPIO_PIN            BOARD_NBIOT_PWR_GPIO_PIN
+#define NBIOT_PWR_GPIO_CLK_ENABLE()   BOARD_NBIOT_PWR_GPIO_CLK_ENABLE()
 
-#define NBIOT_RESET_GPIO_PORT         GPIOC
-#define NBIOT_RESET_GPIO_PIN          GPIO_Pin_14
-#define NBIOT_RESET_GPIO_CLK_ENABLE() do { RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOC, ENABLE); } while (0)
+#define NBIOT_RESET_GPIO_PORT         BOARD_NBIOT_RESET_GPIO_PORT
+#define NBIOT_RESET_GPIO_PIN          BOARD_NBIOT_RESET_GPIO_PIN
+#define NBIOT_RESET_GPIO_CLK_ENABLE() BOARD_NBIOT_RESET_GPIO_CLK_ENABLE()
 
 /* IO操作 */
-#define NBIOT_PWR(x)     do { (x) ?                                                                  \
-                               GPIO_WriteBit(NBIOT_PWR_GPIO_PORT, NBIOT_PWR_GPIO_PIN, Bit_SET) :     \
-                               GPIO_WriteBit(NBIOT_PWR_GPIO_PORT, NBIOT_PWR_GPIO_PIN, Bit_RESET);    \
-                           } while (0)
+#define NBIOT_PWR(x)                                                                                                                               \
+    do {                                                                                                                                           \
+        (x) ? GPIO_WriteBit(NBIOT_PWR_GPIO_PORT, NBIOT_PWR_GPIO_PIN, Bit_SET) : GPIO_WriteBit(NBIOT_PWR_GPIO_PORT, NBIOT_PWR_GPIO_PIN, Bit_RESET); \
+    } while (0)
 
-#define NBIOT_RESET(x)   do { (x) ?                                                                      \
-                               GPIO_WriteBit(NBIOT_RESET_GPIO_PORT, NBIOT_RESET_GPIO_PIN, Bit_SET) :     \
-                               GPIO_WriteBit(NBIOT_RESET_GPIO_PORT, NBIOT_RESET_GPIO_PIN, Bit_RESET);    \
-                           } while (0)
+#define NBIOT_RESET(x)                                                                                                                                     \
+    do {                                                                                                                                                   \
+        (x) ? GPIO_WriteBit(NBIOT_RESET_GPIO_PORT, NBIOT_RESET_GPIO_PIN, Bit_SET) : GPIO_WriteBit(NBIOT_RESET_GPIO_PORT, NBIOT_RESET_GPIO_PIN, Bit_RESET); \
+    } while (0)
 
 /* ---------- 全局状态变量 ---------- */
 extern volatile uint8_t g_nb_mqtt_connected; /* NB-IoT MQTT 连接状态 (1:已连接, 0:未连接) */
@@ -79,4 +80,4 @@ int escape_json_for_at(char *dst, size_t dst_len, const char *src);
 /* ---------- 时间获取 ---------- */
 uint8_t nbiot_get_timestamp(uint32_t *timestamp);
 
-#endif /* __NBIOT_H */
+#endif /* DRIVERS_NBIOT_H */

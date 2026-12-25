@@ -20,14 +20,14 @@ static void lora_hw_init(void)
     LORA_MD0_GPIO_CLK_ENABLE();
 
     /* AUX 引脚：上拉输入 */
-    gpio_init_struct.GPIO_Pin   = LORA_AUX_GPIO_PIN;
-    gpio_init_struct.GPIO_Mode  = GPIO_Mode_IPU;
+    gpio_init_struct.GPIO_Pin = LORA_AUX_GPIO_PIN;
+    gpio_init_struct.GPIO_Mode = GPIO_Mode_IPU;
     gpio_init_struct.GPIO_Speed = GPIO_Speed_50MHz;
     GPIO_Init(LORA_AUX_GPIO_PORT, &gpio_init_struct);
 
     /* MD0 引脚：推挽输出，初始低电平（通信模式） */
-    gpio_init_struct.GPIO_Pin   = LORA_MD0_GPIO_PIN;
-    gpio_init_struct.GPIO_Mode  = GPIO_Mode_Out_PP;
+    gpio_init_struct.GPIO_Pin = LORA_MD0_GPIO_PIN;
+    gpio_init_struct.GPIO_Mode = GPIO_Mode_Out_PP;
     gpio_init_struct.GPIO_Speed = GPIO_Speed_50MHz;
     GPIO_Init(LORA_MD0_GPIO_PORT, &gpio_init_struct);
 
@@ -330,12 +330,18 @@ uint8_t lora_apply_config(const lora_config_t *cfg)
     lora_enter_config();
 
     ret = lora_addr_config(cfg->addr);
-    if (ret == LORA_EOK) ret = lora_wlrate_channel_config(cfg->wlrate, cfg->channel);
-    if (ret == LORA_EOK) ret = lora_tpower_config(cfg->tpower);
-    if (ret == LORA_EOK) ret = lora_workmode_config(cfg->workmode);
-    if (ret == LORA_EOK) ret = lora_tmode_config(cfg->tmode);
-    if (ret == LORA_EOK) ret = lora_wltime_config(cfg->wltime);
-    if (ret == LORA_EOK) ret = lora_uart_config(cfg->uartrate, cfg->uartpari);
+    if (ret == LORA_EOK)
+        ret = lora_wlrate_channel_config(cfg->wlrate, cfg->channel);
+    if (ret == LORA_EOK)
+        ret = lora_tpower_config(cfg->tpower);
+    if (ret == LORA_EOK)
+        ret = lora_workmode_config(cfg->workmode);
+    if (ret == LORA_EOK)
+        ret = lora_tmode_config(cfg->tmode);
+    if (ret == LORA_EOK)
+        ret = lora_wltime_config(cfg->wltime);
+    if (ret == LORA_EOK)
+        ret = lora_uart_config(cfg->uartrate, cfg->uartpari);
 
     lora_exit_config();
     return ret;

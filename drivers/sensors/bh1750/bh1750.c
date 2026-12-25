@@ -1,3 +1,7 @@
+/**
+ * @file    bh1750.c
+ * @brief   BH1750 光照强度传感器驱动实现
+ */
 #include "bh1750.h"
 
 static BH1750_Mode_t g_bh1750_mode = BH1750_MODE_CONT_H_RES;
@@ -9,8 +13,8 @@ static void bh1750_hw_init(void)
 
     BH1750_ADDR_GPIO_CLK_ENABLE();
 
-    gpio.GPIO_Pin   = BH1750_ADDR_GPIO_PIN;
-    gpio.GPIO_Mode  = GPIO_Mode_Out_PP;
+    gpio.GPIO_Pin = BH1750_ADDR_GPIO_PIN;
+    gpio.GPIO_Mode = GPIO_Mode_Out_PP;
     gpio.GPIO_Speed = GPIO_Speed_2MHz;
     GPIO_Init(BH1750_ADDR_GPIO_PORT, &gpio);
 
@@ -32,7 +36,7 @@ static uint8_t bh1750_read_raw(uint16_t *raw)
 static float bh1750_raw_to_lux(uint16_t raw, BH1750_Mode_t mode)
 {
     float lux = raw / 1.2f;
-    if (mode == BH1750_MODE_CONT_H_RES2 || mode == BH1750_MODE_ONE_H_RES2) 
+    if (mode == BH1750_MODE_CONT_H_RES2 || mode == BH1750_MODE_ONE_H_RES2)
     {
         lux /= 2.0f;
     }
@@ -41,32 +45,39 @@ static float bh1750_raw_to_lux(uint16_t raw, BH1750_Mode_t mode)
 
 static uint16_t bh1750_get_meas_time(BH1750_Mode_t mode)
 {
-    switch (mode) 
+    switch (mode)
     {
-        case BH1750_MODE_CONT_H_RES:
-        case BH1750_MODE_CONT_H_RES2:
-        case BH1750_MODE_ONE_H_RES:
-        case BH1750_MODE_ONE_H_RES2:
-            return BH1750_MEAS_TIME_H_RES;
-        case BH1750_MODE_CONT_L_RES:
-        case BH1750_MODE_ONE_L_RES:
-            return BH1750_MEAS_TIME_L_RES;
-        default:
-            return 0;
+    case BH1750_MODE_CONT_H_RES:
+    case BH1750_MODE_CONT_H_RES2:
+    case BH1750_MODE_ONE_H_RES:
+    case BH1750_MODE_ONE_H_RES2:
+        return BH1750_MEAS_TIME_H_RES;
+    case BH1750_MODE_CONT_L_RES:
+    case BH1750_MODE_ONE_L_RES:
+        return BH1750_MEAS_TIME_L_RES;
+    default:
+        return 0;
     }
 }
 
 static uint8_t bh1750_mode_to_cmd(BH1750_Mode_t mode)
 {
-    switch (mode) 
+    switch (mode)
     {
-        case BH1750_MODE_CONT_H_RES:   return BH1750_CMD_CONT_H_RES;
-        case BH1750_MODE_CONT_H_RES2:  return BH1750_CMD_CONT_H_RES2;
-        case BH1750_MODE_CONT_L_RES:   return BH1750_CMD_CONT_L_RES;
-        case BH1750_MODE_ONE_H_RES:    return BH1750_CMD_ONE_H_RES;
-        case BH1750_MODE_ONE_H_RES2:   return BH1750_CMD_ONE_H_RES2;
-        case BH1750_MODE_ONE_L_RES:    return BH1750_CMD_ONE_L_RES;
-        default: return 0;
+    case BH1750_MODE_CONT_H_RES:
+        return BH1750_CMD_CONT_H_RES;
+    case BH1750_MODE_CONT_H_RES2:
+        return BH1750_CMD_CONT_H_RES2;
+    case BH1750_MODE_CONT_L_RES:
+        return BH1750_CMD_CONT_L_RES;
+    case BH1750_MODE_ONE_H_RES:
+        return BH1750_CMD_ONE_H_RES;
+    case BH1750_MODE_ONE_H_RES2:
+        return BH1750_CMD_ONE_H_RES2;
+    case BH1750_MODE_ONE_L_RES:
+        return BH1750_CMD_ONE_L_RES;
+    default:
+        return 0;
     }
 }
 
@@ -92,7 +103,7 @@ uint8_t bh1750_init(void)
 
     /* 4. 发送上电指令 */
     ret = bh1750_send_cmd(BH1750_CMD_POWER_ON);
-    if (ret != BH1750_EOK) 
+    if (ret != BH1750_EOK)
     {
         return ret;
     }
@@ -146,12 +157,12 @@ uint8_t bh1750_reset(void)
 uint8_t bh1750_set_mode(BH1750_Mode_t mode)
 {
     uint8_t cmd = bh1750_mode_to_cmd(mode);
-    if (cmd == 0) 
+    if (cmd == 0)
     {
         return BH1750_EINVAL;
     }
 
-    if (bh1750_send_cmd(cmd) != BH1750_EOK) 
+    if (bh1750_send_cmd(cmd) != BH1750_EOK)
     {
         return BH1750_ERROR;
     }
@@ -170,18 +181,18 @@ uint8_t bh1750_read_lux(float *lux)
     uint16_t raw;
     uint16_t wait_ms;
 
-    if (g_bh1750_mode == BH1750_MODE_ONE_H_RES  ||
+    if (g_bh1750_mode == BH1750_MODE_ONE_H_RES ||
         g_bh1750_mode == BH1750_MODE_ONE_H_RES2 ||
         g_bh1750_mode == BH1750_MODE_ONE_L_RES)
     {
         wait_ms = bh1750_get_meas_time(g_bh1750_mode);
-        if (wait_ms > 0) 
+        if (wait_ms > 0)
         {
             delay_ms(wait_ms);
         }
     }
 
-    if (bh1750_read_raw(&raw) != BH1750_EOK) 
+    if (bh1750_read_raw(&raw) != BH1750_EOK)
     {
         return BH1750_ERROR;
     }

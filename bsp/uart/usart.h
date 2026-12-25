@@ -1,3 +1,7 @@
+/**
+ * @file    usart.h
+ * @brief   STM32F10x 串口阻塞收发与字节发送通用 BSP 接口
+ */
 #ifndef _USART_H_
 #define _USART_H_
 
@@ -17,9 +21,8 @@ void usart_send_char(USART_TypeDef *USARTx, const char C);
 void usart_send_string(USART_TypeDef *USARTx, const char *Str);
 void usart_printf(USART_TypeDef *USARTx, const char *Format, ...);
 
- uint8_t usart_receive_byte(USART_TypeDef *USARTx);
+uint8_t usart_receive_byte(USART_TypeDef *USARTx);
 uint16_t usart_receive_bytes(USART_TypeDef *USARTx, uint8_t *pDataOut, uint16_t Size, int Timeout);
-     int usart_receive_line(USART_TypeDef *USARTx, char *pStrOut, uint16_t MaxLength, uint16_t LineSeperator, int Timeout);
+int usart_receive_line(USART_TypeDef *USARTx, char *pStrOut, uint16_t MaxLength, uint16_t LineSeperator, int Timeout);
 
 #endif
-

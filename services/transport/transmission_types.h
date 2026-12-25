@@ -1,5 +1,9 @@
-#ifndef __TRANSMISSION_TYPES_H
-#define __TRANSMISSION_TYPES_H
+/**
+ * @file    transmission_types.h
+ * @brief   传输层通用返回状态码定义
+ */
+#ifndef SERVICES_TRANSMISSION_TYPES_H
+#define SERVICES_TRANSMISSION_TYPES_H
 #include <stdint.h>
 /* ─── 发送状态码 ─── */
 #define TRANS_OK        0 /* 发送成功 */
@@ -20,4 +24,4 @@ typedef struct {
     int8_t nbiot_rssi;       /* NB-IoT 信号强度 (dBm)，或直接存储 CSQ 索引值 */
 } comm_status_t;
 
-#endif // !__TRANSMISSION_TYPES_H
+#endif // !SERVICES_TRANSMISSION_TYPES_H

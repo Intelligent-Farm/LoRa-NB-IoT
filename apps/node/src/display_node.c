@@ -44,26 +44,26 @@ void display_node_update(const sensor_data_t *data, const node_display_status_t 
     {
         switch (s_current_page)
         {
-            case NODE_PAGE_ENV:
-                need_refresh = display_env_data_changed(data, &s_last_data);
-                break;
+        case NODE_PAGE_ENV:
+            need_refresh = display_env_data_changed(data, &s_last_data);
+            break;
 
-            case NODE_PAGE_SOIL:
-                need_refresh = display_soil_data_changed(data, &s_last_data);
-                break;
+        case NODE_PAGE_SOIL:
+            need_refresh = display_soil_data_changed(data, &s_last_data);
+            break;
 
-            case NODE_PAGE_LINK:
-                if (status != NULL &&
-                    (status->lora_ready != s_last_status.lora_ready ||
-                     status->sensor_valid != s_last_status.sensor_valid ||
-                     status->tx_count != s_last_status.tx_count))
-                {
-                    need_refresh = 1U;
-                }
-                break;
+        case NODE_PAGE_LINK:
+            if (status != NULL &&
+                (status->lora_ready != s_last_status.lora_ready ||
+                 status->sensor_valid != s_last_status.sensor_valid ||
+                 status->tx_count != s_last_status.tx_count))
+            {
+                need_refresh = 1U;
+            }
+            break;
 
-            default:
-                break;
+        default:
+            break;
         }
     }
 
@@ -84,36 +84,36 @@ void display_node_update(const sensor_data_t *data, const node_display_status_t 
 
     switch (s_current_page)
     {
-        case NODE_PAGE_ENV:
-            display_draw_env_page(data);
-            break;
+    case NODE_PAGE_ENV:
+        display_draw_env_page(data);
+        break;
 
-        case NODE_PAGE_SOIL:
-            display_draw_soil_page(data);
-            break;
+    case NODE_PAGE_SOIL:
+        display_draw_soil_page(data);
+        break;
 
-        case NODE_PAGE_LINK:
-            display_draw_header(12, "Node LoRa [3/3]");
-            if (status != NULL)
-            {
-                oled_set_cursor(&oled, 0, 30);
-                oled_printf(&oled, "LoRa: %s", status->lora_ready ? "Ready" : "Busy");
-                oled_set_cursor(&oled, 0, 46);
-                oled_printf(&oled, "Sensor: %s", status->sensor_valid ? "OK" : "Wait");
-                oled_set_cursor(&oled, 0, 62);
-                oled_printf(&oled, "TX OK: %lu", (unsigned long)status->tx_count);
-            }
-            else
-            {
-                oled_set_cursor(&oled, 0, 36);
-                oled_draw_string(&oled, "LoRa: ?");
-                oled_set_cursor(&oled, 0, 54);
-                oled_draw_string(&oled, "Sensor: ?");
-            }
-            break;
+    case NODE_PAGE_LINK:
+        display_draw_header(12, "Node LoRa [3/3]");
+        if (status != NULL)
+        {
+            oled_set_cursor(&oled, 0, 30);
+            oled_printf(&oled, "LoRa: %s", status->lora_ready ? "Ready" : "Busy");
+            oled_set_cursor(&oled, 0, 46);
+            oled_printf(&oled, "Sensor: %s", status->sensor_valid ? "OK" : "Wait");
+            oled_set_cursor(&oled, 0, 62);
+            oled_printf(&oled, "TX OK: %lu", (unsigned long)status->tx_count);
+        }
+        else
+        {
+            oled_set_cursor(&oled, 0, 36);
+            oled_draw_string(&oled, "LoRa: ?");
+            oled_set_cursor(&oled, 0, 54);
+            oled_draw_string(&oled, "Sensor: ?");
+        }
+        break;
 
-        default:
-            break;
+    default:
+        break;
     }
 
     oled_send_buffer(&oled);
