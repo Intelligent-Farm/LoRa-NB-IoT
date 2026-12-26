@@ -70,7 +70,7 @@ LoRa-NB-IoT/
 │   └── system/                     #   公共系统初始化、中断入口与集中配置（system_init、board_config、app_config、stm32f10x_it/conf）
 ├── apps/                           # L5 严格对称的角色应用层（仅 inc/ + src/，每端含独立 board_*.h 引脚总表）
 │   ├── node/                       #   采集节点：board_node.h、main_node、acquisition、control_node、display_node
-│   ├── gateway/                    #   网关端：board_gateway.h、main_gateway、transmission、control_gateway、display_gateway
+│   ├── gateway/                    #   网关端：board_gateway.h、main_gateway、transmission、storage、control_gateway、display_gateway
 │   └── actuator/                   #   执行器节点骨架：board_actuator.h、main_actuator、control_actuator、display_actuator
 ├── .eide/                          # EIDE 工程配置与双 ST-Link OpenOCD 序列号配置
 ├── .vscode/                        # VS Code 调试配置（launch.json）与构建任务（tasks.json）

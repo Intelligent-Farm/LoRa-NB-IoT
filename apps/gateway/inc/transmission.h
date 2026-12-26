@@ -1,6 +1,6 @@
 /**
  * @file    transmission.h
- * @brief   网关端通信状态聚合接口头文件
+ * @brief   网关端通信与离线存储状态聚合接口头文件
  */
 #ifndef APP_TRANSMISSION_H
 #define APP_TRANSMISSION_H
@@ -8,9 +8,9 @@
 #include "transmission_types.h"
 
 /**
- * @brief  聚合查询网关当前 LoRa 就绪状态与 NB-IoT 联网/信号质量状态
- * @return 聚合后的通信状态结构体 comm_status_t
+ * @brief  聚合查询网关当前 LoRa 就绪状态、NB-IoT 联网/信号质量及离线存储状态
+ * @return 聚合后的综合状态结构体 comm_status_t
  */
 comm_status_t get_comm_status(void);
 
-#endif // !APP_TRANSMISSION_H
+#endif /* APP_TRANSMISSION_H */

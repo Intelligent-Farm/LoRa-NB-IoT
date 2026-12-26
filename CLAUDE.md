@@ -16,7 +16,7 @@ This is an STM32F103C8T6-based agricultural monitoring system using LoRa for int
 - **`services/` (L4)**: Shared middleware/services (`protocol`, `transport`, `ui/display`, `system`).
 - **`apps/` (L5)**: Strictly symmetric per-role applications (`inc/` + `src/` only):
   - `apps/node/` (`DEVICE_NODE`): Sensor collection node (`main_node`, `acquisition`, `control_node`, `display_node`).
-  - `apps/gateway/` (`DEVICE_GATEWAY`): Gateway (`main_gateway`, `transmission`, `control_gateway`, `display_gateway`).
+  - `apps/gateway/` (`DEVICE_GATEWAY`): Gateway (`main_gateway`, `transmission`, `storage`, `control_gateway`, `display_gateway`).
   - `apps/actuator/` (`DEVICE_ACTUATOR`, reserved skeleton): Upcoming third STM32 + LoRa command actuator board (`main_actuator`, `control_actuator`, `display_actuator`, excluded from `node` and `gateway` builds; LoRa directed mode `LORA_TMODE_DT` is deferred to Step 2).
 
 ## Build and Flash
@@ -56,7 +56,7 @@ LoRa-NB-IoT/
 │   └── system/               # system_init.c/h, board_config.h, app_config.h, stm32f10x_it.c/h, stm32f10x_conf.h
 ├── apps/                     # L5: Symmetric per-role applications (inc/ + src/ only, each with board_<role>.h)
 │   ├── node/                 # board_node.h, main_node, acquisition, control_node, display_node
-│   ├── gateway/              # board_gateway.h, main_gateway, transmission, control_gateway, display_gateway
+│   ├── gateway/              # board_gateway.h, main_gateway, transmission, storage, control_gateway, display_gateway
 │   └── actuator/             # board_actuator.h, main_actuator, control_actuator, display_actuator (reserved skeleton)
 ├── .eide/                    # EIDE project config & ST-Link serial configs
 ├── flash.ps1                 # Single source of truth for build, -SyncEide & dual ST-Link flash
