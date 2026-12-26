@@ -17,6 +17,10 @@
 
 static uint8_t s_reset_by_iwdg = 0U;
 
+/**
+ * @brief  带有限计数的 IWDG 寄存器更新标志清除等待
+ * @param[in] flag 待等待清零的 IWDG 状态标志（IWDG_FLAG_PVU / IWDG_FLAG_RVU）
+ */
 static void iwdg_wait_flag_reset(uint16_t flag)
 {
     uint32_t guard = IWDG_REG_WAIT_GUARD;

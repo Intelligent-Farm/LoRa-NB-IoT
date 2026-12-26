@@ -11,10 +11,10 @@ static uint16_t g_sht30_meas_time = SHT30_MEAS_TIME_HIGH;
 /* ==================== 内部辅助函数 ==================== */
 
 /**
- * @brief       SHT30 CRC-8 校验
- * @param       data: 数据指针
- * @param       len:  数据长度
- * @retval      计算出的 CRC 值
+ * @brief  计算 SHT30 字节流的 CRC-8 校验值（多项式 0x31，初值 0xFF）
+ * @param[in] data 待校验数据指针
+ * @param[in] len  待校验字节数
+ * @return 计算得到的 8 位 CRC 校验值
  */
 static uint8_t sht30_crc8(const uint8_t *data, uint8_t len)
 {
@@ -41,11 +41,6 @@ static uint8_t sht30_crc8(const uint8_t *data, uint8_t len)
 
 /* ==================== 用户 API ==================== */
 
-/**
- * @brief       初始化 SHT30 传感器
- * @param       无
- * @retval      SHT30_EOK: 成功，SHT30_ERROR: 失败
- */
 uint8_t sht30_init(void)
 {
     /* 初始化 I2C 硬件 */
@@ -63,11 +58,6 @@ uint8_t sht30_init(void)
     return SHT30_EOK;
 }
 
-/**
- * @brief       软件复位 SHT30
- * @param       无
- * @retval      SHT30_EOK: 成功，SHT30_ERROR: 失败
- */
 uint8_t sht30_soft_reset(void)
 {
     if (sht30_i2c_write_cmd(SHT30_CMD_SOFT_RESET) != SHT30_EOK)
@@ -78,12 +68,6 @@ uint8_t sht30_soft_reset(void)
     return SHT30_EOK;
 }
 
-/**
- * @brief       读取原始温湿度数据（未经 CRC 校验）
- * @param       temp_raw: 输出温度原始值（16 位有符号）
- * @param       humi_raw: 输出湿度原始值（16 位无符号）
- * @retval      SHT30_EOK: 成功，SHT30_ERROR: I2C 通信失败，SHT30_ECRC: CRC 校验失败
- */
 uint8_t sht30_read_humiture_raw(uint16_t *temp_raw, uint16_t *humi_raw)
 {
     uint8_t buf[6];
@@ -123,12 +107,6 @@ uint8_t sht30_read_humiture_raw(uint16_t *temp_raw, uint16_t *humi_raw)
     return SHT30_EOK;
 }
 
-/**
- * @brief       读取温湿度（转换为实际物理值）
- * @param       temp_celsius: 输出温度（摄氏度）
- * @param       humi_percent: 输出相对湿度（%RH）
- * @retval      SHT30_EOK: 成功，其他: 失败
- */
 uint8_t sht30_measure(float *temp_celsius, float *humi_percent)
 {
     uint16_t temp_raw;

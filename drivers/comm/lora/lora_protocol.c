@@ -10,11 +10,12 @@
 /* ==================== 内部辅助函数 ==================== */
 
 /**
- * @brief   安全格式化指令到缓冲区
- * @param   buf  - 输出缓冲区
- * @param   size - 缓冲区容量（含 '\0'）
- * @param   fmt  - 格式字符串
- * @retval  >= 0 : 写入的字符数；-1 : 参数非法或缓冲区不足
+ * @brief  安全格式化 AT 指令到输出缓冲区
+ * @param[out] buf  输出缓冲区
+ * @param[in]  size 缓冲区总容量（含末尾 `\0`）
+ * @param[in]  fmt  printf 风格格式字符串
+ * @param[in]  ...  可变参数列表
+ * @return 写入的字符数（`>= 0`）；参数非法或缓冲区不足时返回 -1
  */
 static int lora_proto_format(char *buf, size_t size, const char *fmt, ...)
 {
@@ -40,32 +41,57 @@ static int lora_proto_format(char *buf, size_t size, const char *fmt, ...)
 }
 
 /**
- * @brief   判断字节是否为空白或行分隔符
- * @param   ch - 待判定字节
- * @retval  1 : 空白字符；0 : 非空白字符
+ * @brief  判断字节是否为空白或行分隔符（空格、`\t`、`\r`、`\n`）
+ * @param[in] ch 待判定字节
+ * @retval 1 空白字符
+ * @retval 0 非空白字符
  */
 static int lora_is_space_byte(uint8_t ch)
 {
     return (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n');
 }
 
+/**
+ * @brief  校验发射功率枚举值是否合法
+ * @param[in] tpower 待校验发射功率枚举
+ * @retval 1 合法
+ * @retval 0 非法
+ */
 static int lora_is_valid_tpower(lora_tpower_t tpower)
 {
     return (tpower == LORA_TPOWER_11DBM || tpower == LORA_TPOWER_14DBM ||
             tpower == LORA_TPOWER_17DBM || tpower == LORA_TPOWER_20DBM);
 }
 
+/**
+ * @brief  校验工作模式枚举值是否合法
+ * @param[in] workmode 待校验工作模式枚举
+ * @retval 1 合法
+ * @retval 0 非法
+ */
 static int lora_is_valid_workmode(lora_workmode_t workmode)
 {
     return (workmode == LORA_WORKMODE_NORMAL || workmode == LORA_WORKMODE_WAKEUP ||
             workmode == LORA_WORKMODE_LOWPOWER || workmode == LORA_WORKMODE_SIGNAL);
 }
 
+/**
+ * @brief  校验发送模式枚举值是否合法
+ * @param[in] tmode 待校验发送模式枚举
+ * @retval 1 合法
+ * @retval 0 非法
+ */
 static int lora_is_valid_tmode(lora_tmode_t tmode)
 {
     return (tmode == LORA_TMODE_TT || tmode == LORA_TMODE_DT);
 }
 
+/**
+ * @brief  校验空中速率枚举值是否合法（允许 1.2K ~ 19.2K）
+ * @param[in] wlrate 待校验空中速率枚举
+ * @retval 1 合法
+ * @retval 0 非法
+ */
 static int lora_is_valid_wlrate(lora_wlrate_t wlrate)
 {
     return (wlrate == LORA_WLRATE_1K2 || wlrate == LORA_WLRATE_2K4 ||
@@ -73,11 +99,24 @@ static int lora_is_valid_wlrate(lora_wlrate_t wlrate)
             wlrate == LORA_WLRATE_19K2);
 }
 
+/**
+ * @brief  校验休眠时间枚举值是否合法
+ * @param[in] wltime 待校验休眠时间枚举
+ * @retval 1 合法
+ * @retval 0 非法
+ */
 static int lora_is_valid_wltime(lora_wltime_t wltime)
 {
     return (wltime == LORA_WLTIME_1S || wltime == LORA_WLTIME_2S);
 }
 
+/**
+ * @brief  校验串口波特率与校验位枚举值是否合法
+ * @param[in] baudrate 串口波特率枚举
+ * @param[in] parity   串口校验位枚举
+ * @retval 1 均合法
+ * @retval 0 存在非法值
+ */
 static int lora_is_valid_uart(lora_uartrate_t baudrate, lora_uartpari_t parity)
 {
     if ((unsigned int)baudrate > (unsigned int)LORA_UARTRATE_115200BPS)
@@ -89,7 +128,10 @@ static int lora_is_valid_uart(lora_uartrate_t baudrate, lora_uartpari_t parity)
 }
 
 /**
- * @brief   检查帧中是否存在独立错误应答行（"ERROR" / "+CME ERROR:" / "+CMS ERROR:"）
+ * @brief  检查帧中是否存在独立错误应答行（`"ERROR"` / `"+CME ERROR:"` / `"+CMS ERROR:"`）
+ * @param[in] frame 模块返回帧字符串
+ * @retval 1 存在错误应答行
+ * @retval 0 未发现错误应答行
  */
 static int lora_has_error_line(const char *frame)
 {

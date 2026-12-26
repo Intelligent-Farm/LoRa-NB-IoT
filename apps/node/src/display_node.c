@@ -11,12 +11,6 @@ static node_display_page_t s_last_page = NODE_PAGE_LINK;
 static node_display_page_t s_current_page = NODE_PAGE_ENV;
 static uint8_t s_first_call = 1U;
 
-/**
- * @brief   刷新采集节点 OLED 多页面显示（环境 / 土壤 / 节点 LoRa 状态）
- * @param   data      : 本地采集传感器数据指针（可为 NULL）
- * @param   status    : 节点运行与 LoRa 状态指针（可为 NULL）
- * @param   key_value : 当前按键事件
- */
 void display_node_update(const sensor_data_t *data, const node_display_status_t *status,
                          uint8_t key_value)
 {

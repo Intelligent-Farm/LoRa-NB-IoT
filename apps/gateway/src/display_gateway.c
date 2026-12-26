@@ -11,12 +11,6 @@ static gateway_display_page_t s_last_page = GATEWAY_PAGE_ENV;
 static gateway_display_page_t s_current_page = GATEWAY_PAGE_COMM;
 static uint8_t s_first_call = 1U;
 
-/**
- * @brief   刷新网关端 OLED 多页面显示（环境 / 土壤 / 网关联网状态）
- * @param   data      : 最近收到的节点传感器数据指针（可为 NULL）
- * @param   comm      : 网关 LoRa / NB-IoT 通信状态指针（可为 NULL）
- * @param   key_value : 当前按键事件
- */
 void display_gateway_update(const sensor_data_t *data, const comm_status_t *comm,
                             uint8_t key_value)
 {

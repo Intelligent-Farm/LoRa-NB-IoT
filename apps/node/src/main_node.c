@@ -18,6 +18,10 @@
 #error "main_node.c must only be compiled for the node (DEVICE_NODE) target"
 #endif
 
+/**
+ * @brief  采集节点（DEVICE_NODE）主程序入口
+ * @return 永不返回（嵌入式常驻主循环）
+ */
 int main(void)
 {
     sensor_data_t local_data = {0};

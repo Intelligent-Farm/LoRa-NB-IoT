@@ -6,12 +6,6 @@
 
 static ADC_TypeDef *g_adc_handle = PH4052_ADC_INTERFACE;
 
-/**
- * @brief       PH4052 ADC 初始化（GPIO、时钟、校准，带超时保护）
- * @param       无
- * @retval      PH4052_ADC_EOK   : 初始化成功
- *              PH4052_ADC_ERROR : 初始化失败
- */
 uint8_t ph4052_adc_init(void)
 {
     GPIO_InitTypeDef gpio;
@@ -29,12 +23,6 @@ uint8_t ph4052_adc_init(void)
     return PH4052_ADC_EOK;
 }
 
-/**
- * @brief       读取 PH4502 ADC 原始值（8次采样，中值平均滤波，带超时保护）
- * @param       value: 存放滤波后 ADC 转换结果的指针
- * @retval      PH4502_ADC_EOK   : 读取成功
- *              PH4502_ADC_ERROR : 读取失败
- */
 uint8_t ph4052_adc_read(uint16_t *value)
 {
     return adcx_get_value_filter(g_adc_handle, PH4052_ADC_CHANNEL, ADC_SampleTime_239Cycles5, 8, value);

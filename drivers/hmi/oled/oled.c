@@ -20,13 +20,6 @@ static uint16_t get_glyph_width(OLED_TypeDef *oled, uint32_t unicode);
 
 OLED_TypeDef oled;
 
-/**
- * @brief       OLED初始化
- * @param       oled - OLED显示器的句柄
- * @retval      0 - 成功
- *              -1 - 数据发送失败
- *              -2 - 缓冲区分配失败
- */
 int oled_hw_init(OLED_TypeDef *oled, OLED_InitTypeDef *oled_init_struct)
 {
     oled->i2c_write_cb = oled_init_struct->i2c_write_cb;
@@ -137,30 +130,16 @@ void oled_show(OLED_TypeDef *oled, int16_t x, int16_t y, uint32_t xms, const cha
     delay_ms(xms);
 }
 
-/**
- * @brief   关闭 OLED 显示（发送 0xAE 命令）
- */
 void oled_display_off(void)
 {
     oled_send_command(&oled, 0xAE, 0, 0);
 }
 
-/**
- * @brief   打开 OLED 显示（发送 0xAF 命令）
- */
 void oled_display_on(void)
 {
     oled_send_command(&oled, 0xAF, 0, 0);
 }
 
-/**
- * @brief       设置剪切区域
- * @param       oled - OLED显示器的句柄
- * @param       x - 剪切区域左上角的横坐标
- * @param       y - 剪切区域左上角的纵坐标
- * @param       width - 剪切区域宽度
- * @param       height - 剪切区域高度
- */
 void oled_start_clip_region(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t width, uint16_t height)
 {
     oled->ClipRegionX = x;
@@ -169,10 +148,6 @@ void oled_start_clip_region(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t w
     oled->ClipRegionHeight = height;
 }
 
-/**
- * @brief       关闭剪切区域
- * @param       oled - OLED显示器的句柄
- */
 void oled_stop_clip_region(OLED_TypeDef *oled)
 {
     oled->ClipRegionX = 0;
@@ -181,164 +156,80 @@ void oled_stop_clip_region(OLED_TypeDef *oled)
     oled->ClipRegionHeight = 0;
 }
 
-/**
- * @brief       获取屏幕的宽度
- * @param       oled - OLED显示器的句柄
- * @retval      屏幕宽度，单位：像素
- */
 uint16_t oled_get_screen_width(OLED_TypeDef *oled)
 {
     return OLED_SCREEN_COLS;
 }
 
-/**
- * @brief       获取屏幕高度
- * @param       oled - OLED显示器的句柄
- * @retval      屏幕高度，单位：像素
- */
 uint16_t oled_get_screen_height(OLED_TypeDef *oled)
 {
     return OLED_SCREEN_ROWS;
 }
 
-/**
- * @brief       清空缓冲区内容
- * @param       oled - OLED显示器的句柄
- */
 void oled_clear(OLED_TypeDef *oled)
 {
     memset(oled->pBuffer, 0, OLED_SCREEN_COLS * OLED_SCREEN_PAGES);
 }
 
-/**
- * @brief       设置字体
- * @param       oled - OLED显示器的句柄
- * @param       font - 字体，如果要使用默认字体，可填写&default_font
- */
 void oled_set_font(OLED_TypeDef *oled, const Font_TypeDef *font)
 {
     oled->Font = font;
 }
 
-/**
- * @brief       设置画笔的颜色和宽度
- * @param       oled - OLED显示器的句柄
- * @param       pen_color - 画笔颜色
- *                 PEN_COLOR_TRANSPARENT - 透明
- *                 PEN_COLOR_WHITE - 白色
- *                 PEN_COLOR_BLACK - 黑色
- * @param       width - 画笔宽度
- */
 void oled_set_pen(OLED_TypeDef *oled, uint8_t pen_color, uint8_t width)
 {
     oled->PenColor = pen_color;
     oled->PenWidth = width;
 }
 
-/**
- * @brief       设置画刷
- * @param       oled - OLED显示器的句柄
- * @param       brush_color - 画刷颜色
- *                 BRUSH_TRANSPARENT - 透明
- *                 BRUSH_WHITE - 白色
- *                 BRUSH_BLACK - 黑色
- */
 void oled_set_brush(OLED_TypeDef *oled, uint8_t brush_color)
 {
     oled->Brush = brush_color;
 }
 
-/**
- * @brief       将光标设置到坐标点（x，y）处
- * @param       oled - OLED显示器的句柄
- * @param       x - 光标横坐标
- * @param       y - 光标纵坐标
- */
 void oled_set_cursor(OLED_TypeDef *oled, int16_t x, int16_t y)
 {
     oled->CursorX = x;
     oled->CursorY = y;
 }
 
-/**
- * @brief       将光标的横坐标设置到x处
- * @param       oled - OLED显示器的句柄
- * @param       x - 光标横坐标
- */
 void oled_set_cursor_x(OLED_TypeDef *oled, int16_t x)
 {
     oled->CursorX = x;
 }
 
-/**
- * @brief       将光标的纵坐标设置到y处
- * @param       oled - OLED显示器的句柄
- * @param       y - 光标纵坐标
- */
 void oled_set_cursor_y(OLED_TypeDef *oled, int16_t y)
 {
     oled->CursorY = y;
 }
 
-/**
- * @brief       移动光标
- * @param       oled - OLED显示器的句柄
- * @param       dx - 横向移动的距离
- * @param       dy - 纵向移动的距离
- */
 void oled_move_cursor(OLED_TypeDef *oled, int16_t dx, int16_t dy)
 {
     oled->CursorX += dx;
     oled->CursorY += dy;
 }
 
-/**
- * @brief       横向移动光标
- * @param       oled - OLED显示器的句柄
- * @param       dx - 横向移动的距离
- */
 void oled_move_cursor_x(OLED_TypeDef *oled, int16_t dx)
 {
     oled->CursorX += dx;
 }
 
-/**
- * @brief       纵向移动光标
- * @param       oled - OLED显示器的句柄
- * @param       dy - 纵向移动的距离
- */
 void oled_move_cursor_y(OLED_TypeDef *oled, int16_t dy)
 {
     oled->CursorY += dy;
 }
 
-/**
- * @brief       获取光标的当前位置
- * @param       oled - OLED显示器的句柄
- * @param       p_x_out - 输出参数，用于接收光标的横坐标
- * @param       p_y_out - 输出参数，用于接收光标的纵坐标
- */
 void oled_get_cursor(OLED_TypeDef *oled, int16_t *p_x_out, int16_t *p_y_out)
 {
     *p_x_out = oled->CursorX;
     *p_y_out = oled->CursorY;
 }
 
-/**
- * @brief       获取光标的横坐标
- * @param       oled - OLED显示器的句柄
- * @retval      光标的横坐标值
- */
 int16_t oled_get_cursor_x(OLED_TypeDef *oled)
 {
     return oled->CursorX;
 }
 
-/**
- * @brief       获取光标的纵坐标
- * @param       oled - OLED显示器的句柄
- * @retval      光标的纵坐标值
- */
 int16_t oled_get_cursor_y(OLED_TypeDef *oled)
 {
     return oled->CursorY;
@@ -347,6 +238,12 @@ int16_t oled_get_cursor_y(OLED_TypeDef *oled)
 #define min(x1, x2) ((x1) > (x2) ? (x2) : (x1))
 #define max(x1, x2) ((x1) > (x2) ? (x1) : (x2))
 
+/**
+ * @brief  计算两个矩形的交集区域
+ * @param[in] rect1 矩形 1
+ * @param[in] rect2 矩形 2
+ * @return 相交矩形；若不相交则返回全 0 矩形
+ */
 static Rect get_overlapped_rect(Rect rect1, Rect rect2)
 {
     Rect ret = {0, 0, 0, 0};
@@ -368,6 +265,12 @@ static Rect get_overlapped_rect(Rect rect1, Rect rect2)
     return ret;
 }
 
+/**
+ * @brief  查询指定 Unicode 字符在当前字体下的显示宽度
+ * @param[in] oled    OLED 设备句柄
+ * @param[in] unicode 字符的 Unicode 码点
+ * @return 字符设备宽度（单位：像素）；未设置字体或字形缺失时返回 0
+ */
 static uint16_t get_glyph_width(OLED_TypeDef *oled, uint32_t unicode)
 {
     if (oled->Font == NULL)
@@ -381,6 +284,11 @@ static uint16_t get_glyph_width(OLED_TypeDef *oled, uint32_t unicode)
     return oled->Font->Glyphs[idx].Dwx0;
 }
 
+/**
+ * @brief  在当前光标位置渲染单个 Unicode 字符并推进光标
+ * @param[in,out] oled    OLED 设备句柄
+ * @param[in]     unicode 字符的 Unicode 码点
+ */
 static void draw_charator(OLED_TypeDef *oled, uint32_t unicode)
 {
     if (oled->Font == NULL)
@@ -479,11 +387,6 @@ static void draw_charator(OLED_TypeDef *oled, uint32_t unicode)
     }
 }
 
-/**
- * @brief       从光标处开始绘制字符串
- * @param       oled - OLED显示器的句柄
- * @param       str - 要绘制的字符串
- */
 void oled_draw_string(OLED_TypeDef *oled, const char *str)
 {
     // 注意这里使用的是UTF-8编码，因此先将其解析成Unicode
@@ -558,14 +461,6 @@ void oled_draw_string(OLED_TypeDef *oled, const char *str)
     }
 }
 
-/**
- * @brief       设置文本框区域，同时将光标移动到文本框的第一个字符处
- * @param       oled - OLED显示器的句柄
- * @param       x - 文本框左上角的横坐标
- * @param       y - 文本框左上角的纵坐标
- * @param       width - 文本框的宽度
- * @param       height - 文本框的高度
- */
 void oled_start_text_region(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t width, uint16_t height)
 {
     oled->TextRegionX = x;
@@ -577,10 +472,6 @@ void oled_start_text_region(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t w
     oled->CursorY = y + oled_get_font_height(oled);
 }
 
-/**
- * @brief       取消文本框
- * @param       oled - OLED显示器的句柄
- */
 void oled_stop_text_region(OLED_TypeDef *oled)
 {
     oled->TextRegionX = 0;
@@ -589,12 +480,6 @@ void oled_stop_text_region(OLED_TypeDef *oled)
     oled->TextRegionHeight = 0;
 }
 
-/**
- * @brief       绘制格式化字符串（最大64字节）
- * @param       oled - OLED显示器的句柄
- * @param       format - 格式
- * @param       ... - 可变参数
- */
 void oled_printf(OLED_TypeDef *oled, const char *format, ...)
 {
     char format_buffer[64];
@@ -606,12 +491,6 @@ void oled_printf(OLED_TypeDef *oled, const char *format, ...)
     oled_draw_string(oled, format_buffer);
 }
 
-/**
- * @brief       获取当前字体下字符串所占的宽度
- * @param       oled - OLED显示器的句柄
- * @param       str - 字符串
- * @retval      宽度，单位：像素
- */
 uint16_t oled_get_str_width(OLED_TypeDef *oled, const char *str)
 {
     // 注意这里使用的是UTF-8编码，因此先将其解析成Unicode
@@ -689,11 +568,6 @@ uint16_t oled_get_str_width(OLED_TypeDef *oled, const char *str)
     return ret;
 }
 
-/**
- * @brief       获取当前字体的最大高度
- * @param       oled - OLED显示器的句柄
- * @retval      字体最大高度
- */
 uint16_t oled_get_font_height(OLED_TypeDef *oled)
 {
     return oled->Font->FontSize;
@@ -707,23 +581,11 @@ uint16_t oled_get_font_height(OLED_TypeDef *oled)
         (x) = (x) - (y); \
     } while (0)
 
-/**
- * @brief       画点
- * @param       oled - OLED显示器的句柄
- * @param       x - 横坐标
- * @param       y - 纵坐标
- */
 void oled_draw_dot(OLED_TypeDef *oled)
 {
     pen_dot(oled, oled->CursorX, oled->CursorY);
 }
 
-/**
- * @brief       以当前光标位置为起点绘制直线
- * @param       oled - OLED显示器的句柄
- * @param       x - 终止点横坐标
- * @param       y - 终止点纵坐标
- */
 void oled_draw_line(OLED_TypeDef *oled, int16_t x, int16_t y)
 {
     int16_t x0, y0;
@@ -773,12 +635,6 @@ void oled_draw_line(OLED_TypeDef *oled, int16_t x, int16_t y)
     }
 }
 
-/**
- * @brief       以当前光标位置为起点绘制直线，绘制完成后光标移动到线段的终点
- * @param       oled - OLED显示器的句柄
- * @param       x - 终止点横坐标
- * @param       y - 终止点纵坐标
- */
 void oled_line_to(OLED_TypeDef *oled, int16_t x, int16_t y)
 {
     oled_draw_line(oled, x, y);
@@ -786,6 +642,13 @@ void oled_line_to(OLED_TypeDef *oled, int16_t x, int16_t y)
     oled->CursorY = y;
 }
 
+/**
+ * @brief  绘制空心圆边框
+ * @param[in,out] oled   OLED 设备句柄
+ * @param[in]     x      圆心横坐标（像素）
+ * @param[in]     y      圆心纵坐标（像素）
+ * @param[in]     radius 圆半径（像素）
+ */
 static void draw_circle_frame(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t radius)
 {
     int16_t x0, y0, distance;
@@ -841,6 +704,13 @@ static void draw_circle_frame(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t
     }
 }
 
+/**
+ * @brief  使用当前画刷填充实心圆区域
+ * @param[in,out] oled   OLED 设备句柄
+ * @param[in]     x      圆心横坐标（像素）
+ * @param[in]     y      圆心纵坐标（像素）
+ * @param[in]     radius 圆半径（像素）
+ */
 static void fill_circle(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t radius)
 {
     int16_t x0, distance;
@@ -878,11 +748,6 @@ static void fill_circle(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t radiu
     }
 }
 
-/**
- * @brief       以光标为圆心绘制圆形
- * @param       oled - OLED显示器的句柄
- * @param       radius - 圆的半径
- */
 void oled_draw_circle(OLED_TypeDef *oled, uint16_t radius)
 {
     int16_t x = oled->CursorX, y = oled->CursorY;
@@ -898,6 +763,14 @@ void oled_draw_circle(OLED_TypeDef *oled, uint16_t radius)
     }
 }
 
+/**
+ * @brief  绘制空心矩形边框
+ * @param[in,out] oled   OLED 设备句柄
+ * @param[in]     x      左上角横坐标（像素）
+ * @param[in]     y      左上角纵坐标（像素）
+ * @param[in]     width  矩形宽度（像素）
+ * @param[in]     height 矩形高度（像素）
+ */
 static void draw_rect_frame(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t width, uint16_t height)
 {
     int16_t x0, y0;
@@ -946,6 +819,14 @@ static void draw_rect_frame(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t w
     }
 }
 
+/**
+ * @brief  使用当前画刷填充实心矩形区域
+ * @param[in,out] oled   OLED 设备句柄
+ * @param[in]     x      左上角横坐标（像素）
+ * @param[in]     y      左上角纵坐标（像素）
+ * @param[in]     width  矩形宽度（像素）
+ * @param[in]     height 矩形高度（像素）
+ */
 static void fill_rect(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t width, uint16_t height)
 {
     if (oled->Brush == BRUSH_TRANSPARENT)
@@ -962,12 +843,6 @@ static void fill_rect(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t width, 
     }
 }
 
-/**
- * @brief       以光标位置为左上角绘制矩形
- * @param       oled - OLED显示器的句柄
- * @param       width - 矩形宽度
- * @param       height - 矩形高度
- */
 void oled_draw_rect(OLED_TypeDef *oled, uint16_t width, uint16_t height)
 {
     if (oled->PenColor != PEN_COLOR_TRANSPARENT)
@@ -980,11 +855,6 @@ void oled_draw_rect(OLED_TypeDef *oled, uint16_t width, uint16_t height)
     }
 }
 
-/**
- * @brief       开始分段发送缓冲区内容到屏幕（每个8*8的区域为一个单元进行发送）
- * @param       oled - OLED显示器的句柄
- * @retval      0 - 启动成功
- */
 int oled_start_send_buffer(OLED_TypeDef *oled)
 {
     uint8_t arg[2];
@@ -1011,14 +881,6 @@ int oled_start_send_buffer(OLED_TypeDef *oled)
     return 0;
 }
 
-/**
- * @brief       分段发送缓冲区内容到屏幕（每个8*8的区域为一个单元进行发送）
- * @param       oled - OLED显示器的句柄
- * @param       p_more_out - 输出参数，用于接收是否有后续数据需要发送
- *                   0    - 当前分段为最后一个分段，至此所有分段均已发送结束
- *                   非零 - 当前分段不是最后一个分段
- * @retval      0 - 成功
- */
 int oled_end_send_buffer(OLED_TypeDef *oled, uint8_t *p_more_out)
 {
     if (oled->RefreshProgress >= 127)
@@ -1043,11 +905,6 @@ int oled_end_send_buffer(OLED_TypeDef *oled, uint8_t *p_more_out)
     return 0;
 }
 
-/**
- * @brief       将缓冲区数据一次性发送到屏幕
- * @param       oled - OLED显示器的句柄
- * @retval      0 - 成功
- */
 int oled_send_buffer(OLED_TypeDef *oled)
 {
     uint8_t arg[2];
@@ -1078,6 +935,15 @@ int oled_send_buffer(OLED_TypeDef *oled)
     return 0;
 }
 
+/**
+ * @brief  向 SSD1306 发送带可选参数的控制命令
+ * @param[in] oled OLED 设备句柄
+ * @param[in] cmd  命令字节
+ * @param[in] arg  命令参数数组指针（无参数时可为 NULL）
+ * @param[in] size 命令参数字节数
+ * @retval 0  发送成功
+ * @retval -1 I2C 写回调返回错误
+ */
 static int oled_send_command(OLED_TypeDef *oled, const uint8_t cmd, const uint8_t *arg, uint16_t size)
 {
     uint8_t buf[8];
@@ -1099,6 +965,14 @@ static int oled_send_command(OLED_TypeDef *oled, const uint8_t cmd, const uint8_
     return 0;
 }
 
+/**
+ * @brief  向 SSD1306 发送连续显存数据流（借用 p_data[-1] 暂存控制字节）
+ * @param[in]     oled   OLED 设备句柄
+ * @param[in,out] p_data 显存数据起始指针（要求前 1 字节可写）
+ * @param[in]     size   待发送数据字节数
+ * @retval 0  发送成功
+ * @retval -1 I2C 写回调返回错误
+ */
 static int oled_send_data(OLED_TypeDef *oled, uint8_t *p_data, uint16_t size)
 {
     int ret = 0;
@@ -1117,13 +991,13 @@ static int oled_send_data(OLED_TypeDef *oled, uint8_t *p_data, uint16_t size)
 }
 
 /**
- * @brief       绘制位图
- * @param       oled - OLED显示器的句柄
- * @param       x - 位图左上角的横坐标
- * @param       y - 位图左上角的纵坐标
- * @param       width - 位图宽度
- * @param       height - 位图高度
- * @param       p_bitmap - 位图数据
+ * @brief  在指定坐标绘制单色位图
+ * @param[in,out] oled     OLED 设备句柄
+ * @param[in]     x        位图左上角横坐标（像素）
+ * @param[in]     y        位图左上角纵坐标（像素）
+ * @param[in]     width    位图宽度（像素）
+ * @param[in]     height   位图高度（像素）
+ * @param[in]     p_bitmap 位图点阵数据指针
  */
 static void draw_bitmap_ex(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t width, uint16_t height, const uint8_t *p_bitmap)
 {
@@ -1157,23 +1031,16 @@ static void draw_bitmap_ex(OLED_TypeDef *oled, int16_t x, int16_t y, uint16_t wi
     oled->PenWidth = pen_width_cpy;
 }
 
-/**
- * @brief       以光标位置为左上角绘制位图
- * @param       oled - OLED显示器的句柄
- * @param       width - 位图宽度
- * @param       height - 位图高度
- * @param       p_bitmap - 位图数据，格式：每个字节表示横向的8个像素点，行末尾不足8个像素的用0补齐
- */
 void oled_draw_bitmap(OLED_TypeDef *oled, uint16_t width, uint16_t height, const uint8_t *p_bitmap)
 {
     draw_bitmap_ex(oled, oled->CursorX, oled->CursorY, width, height, p_bitmap);
 }
 
 /**
- * @brief       根据字符的unicode码获取字形序号
- * @param       oled - OLED显示器句柄
- * @param       unicode - 字符的Unicode编码
- * @retval      如果查找成功则返回字符序号，否则返回-1
+ * @brief  根据 Unicode 码点在当前字体映射表中查找字形索引
+ * @param[in] oled    OLED 设备句柄
+ * @param[in] unicode 字符的 Unicode 编码
+ * @return 查找成功返回字形数组下标（>= 0）；未找到或未设置字体返回 -1
  */
 static int16_t unicode_to_glyph_idx(OLED_TypeDef *oled, uint32_t unicode)
 {
@@ -1198,6 +1065,12 @@ static int16_t unicode_to_glyph_idx(OLED_TypeDef *oled, uint32_t unicode)
     return ret;
 }
 
+/**
+ * @brief  使用当前画笔颜色与线宽在指定坐标绘制像素点块
+ * @param[in,out] oled OLED 设备句柄
+ * @param[in]     x    中心横坐标（像素）
+ * @param[in]     y    中心纵坐标（像素）
+ */
 static void pen_dot(OLED_TypeDef *oled, int16_t x, int16_t y)
 {
     // 判断是否是透明画笔
@@ -1244,6 +1117,12 @@ static void pen_dot(OLED_TypeDef *oled, int16_t x, int16_t y)
     oled->Brush = brush_cpy;
 }
 
+/**
+ * @brief  使用当前画刷颜色向显存缓冲区写入单个像素（受屏幕边界与剪切区域约束）
+ * @param[in,out] oled OLED 设备句柄
+ * @param[in]     x    像素横坐标
+ * @param[in]     y    像素纵坐标
+ */
 static void brush_dot(OLED_TypeDef *oled, int16_t x, int16_t y)
 {
     // 判断是否是透明画笔

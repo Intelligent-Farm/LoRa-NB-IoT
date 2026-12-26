@@ -43,10 +43,37 @@
 
 /* ==================== 对外接口 ==================== */
 
+/**
+ * @brief  通过 LoRa 串口格式化发送数据
+ * @param[in] fmt printf 风格格式字符串
+ * @param[in] ... 可变参数列表
+ * @retval LORA_PRINTF_OK            发送成功
+ * @retval LORA_PRINTF_ERR_FORMAT    格式化失败
+ * @retval LORA_PRINTF_ERR_TRUNCATED 超出发送缓冲上限（已发送截断内容）
+ */
 uint8_t lora_uart_printf(const char *fmt, ...);
+
+/**
+ * @brief  原子复位 LoRa 串口接收状态机与断帧定时器以准备接收下一帧
+ */
 void lora_uart_rx_restart(void);
+
+/**
+ * @brief  获取 LoRa 串口接收完成的完整数据帧指针
+ * @return 完整帧缓冲区指针（末尾自动追加 `\0`）；尚未收满一帧时返回 NULL
+ */
 uint8_t *lora_uart_rx_get_frame(void);
+
+/**
+ * @brief  获取 LoRa 串口接收完成的完整数据帧长度
+ * @return 完整帧的实际字节数；尚未收满一帧时返回 0
+ */
 uint16_t lora_uart_rx_get_frame_len(void);
+
+/**
+ * @brief  初始化 LoRa 串口、GPIO、断帧定时器及对应中断
+ * @param[in] baudrate 串口通信波特率（如 115200）
+ */
 void lora_uart_init(uint32_t baudrate);
 
 #endif /* DRIVERS_LORA_USART_H */

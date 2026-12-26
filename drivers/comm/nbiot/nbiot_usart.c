@@ -16,11 +16,6 @@ static struct
 } g_uart_rx_frame = {0};                              /* NB-IoT UART接收帧缓冲信息结构体 */
 static uint8_t g_uart_tx_buf[NBIOT_UART_TX_BUF_SIZE]; /* NB-IoT UART发送缓冲 */
 
-/**
- * @brief       NB-IoT UART printf
- * @param       fmt: 待打印的数据
- * @retval      无
- */
 void nbiot_uart_printf(const char *fmt, ...)
 {
     va_list ap;
@@ -42,11 +37,6 @@ void nbiot_uart_printf(const char *fmt, ...)
     usart_send_bytes(g_uart_handle, g_uart_tx_buf, (uint16_t)len);
 }
 
-/**
- * @brief       NB-IoT UART重新开始接收数据（关中断原子复位缓冲与断帧定时器）
- * @param       无
- * @retval      无
- */
 void nbiot_uart_rx_restart(void)
 {
     __disable_irq();
@@ -59,12 +49,6 @@ void nbiot_uart_rx_restart(void)
     __enable_irq();
 }
 
-/**
- * @brief       获取NB-IoT UART接收到的一帧数据
- * @param       无
- * @retval      NULL: 未接收到一帧数据
- *              其他: 接收到的一帧数据
- */
 uint8_t *nbiot_uart_rx_get_frame(void)
 {
     if (g_uart_rx_frame.finsh == 1U)
@@ -78,12 +62,6 @@ uint8_t *nbiot_uart_rx_get_frame(void)
     }
 }
 
-/**
- * @brief       获取NB-IoT UART接收到的一帧数据的长度
- * @param       无
- * @retval      0   : 未接收到一帧数据
- *              其他: 接收到的一帧数据的长度
- */
 uint16_t nbiot_uart_rx_get_frame_len(void)
 {
     if (g_uart_rx_frame.finsh == 1U)
@@ -97,9 +75,7 @@ uint16_t nbiot_uart_rx_get_frame_len(void)
 }
 
 /**
- * @brief       NB-IoT Timer MSP初始化
- * @param       无
- * @retval      无
+ * @brief  初始化 NB-IoT 断帧定时器底层时钟与 NVIC 中断优先级
  */
 static void nbiot_timer_hw_init(void)
 {
@@ -116,9 +92,7 @@ static void nbiot_timer_hw_init(void)
 }
 
 /**
- * @brief       NB-IoT Timer 时基初始化
- * @param       无
- * @retval      无
+ * @brief  配置 NB-IoT 断帧超时定时器时基（50 ms 断帧超时）并使能更新中断
  */
 void nbiot_timer_init(void)
 {
@@ -138,11 +112,6 @@ void nbiot_timer_init(void)
     TIM_ITConfig(g_tim_handle, TIM_IT_Update, ENABLE);
 }
 
-/**
- * @brief       NB-IoT UART初始化
- * @param       baudrate: UART通讯波特率
- * @retval      无
- */
 void nbiot_uart_init(uint32_t baudrate)
 {
     GPIO_InitTypeDef gpio;
@@ -196,9 +165,7 @@ void nbiot_uart_init(uint32_t baudrate)
 }
 
 /**
- * @brief       NB-IoT UART中断回调函数
- * @param       无
- * @retval      无
+ * @brief  NB-IoT 串口中断服务函数（处理 RXNE 并在 ORE/NE/FE/PE 硬件错误时作废受损帧）
  */
 void NBIOT_UART_IRQHandler(void)
 {
@@ -253,9 +220,7 @@ void NBIOT_UART_IRQHandler(void)
 }
 
 /**
- * @brief       NB-IoT Timer中断回调函数
- * @param       无
- * @retval      无
+ * @brief  NB-IoT 断帧超时定时器中断服务函数（50 ms 无新字节时标记一帧接收完成）
  */
 void NBIOT_TIM_IRQHandler(void)
 {

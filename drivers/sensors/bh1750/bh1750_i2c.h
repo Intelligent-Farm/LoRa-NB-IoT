@@ -34,16 +34,38 @@
 
 /* ==================== 错误码 ==================== */
 
-#define BH1750_EOK      0
-#define BH1750_ERROR    1
-#define BH1750_ETIMEOUT 2
-#define BH1750_EINVAL   3
+#define BH1750_EOK      0 /**< 操作成功 */
+#define BH1750_ERROR    1 /**< I2C 通信或设备错误 */
+#define BH1750_ETIMEOUT 2 /**< 通信超时 */
+#define BH1750_EINVAL   3 /**< 参数非法 */
 
 /* ==================== 对外接口 ==================== */
 
+/**
+ * @brief  初始化 BH1750 使用的硬件 I2C 外设与 GPIO（上电检测到 BUSY 时自动恢复总线）
+ * @param[in] clock_speed I2C 时钟频率（单位：Hz，如 100000；为 0 时沿用上次速率）
+ */
 void bh1750_i2c_init(uint32_t clock_speed);
+
+/**
+ * @brief  强制执行 BH1750 I2C 总线死锁恢复并重新初始化外设
+ */
 void bh1750_i2c_recover(void);
+
+/**
+ * @brief  通过硬件 I2C 向 BH1750 发送单字节命令（超时或总线异常时自动触发恢复）
+ * @param[in] cmd 命令字节
+ * @retval BH1750_EOK   发送成功
+ * @retval BH1750_ERROR 发送失败
+ */
 int bh1750_i2c_write_cmd(uint8_t cmd);
+
+/**
+ * @brief  通过硬件 I2C 读取 BH1750 的 2 字节大端原始光照数据（超时或总线异常时自动触发恢复）
+ * @param[out] raw 16 位原始光照值输出指针
+ * @retval BH1750_EOK   读取成功
+ * @retval BH1750_ERROR 读取失败
+ */
 int bh1750_i2c_read_raw(uint16_t *raw);
 
 #endif /* DRIVERS_BH1750_I2C_H */

@@ -24,6 +24,10 @@ static uint16_t s_mqtt_msgid = 1U;
 static uint8_t nbiot_startup(uint32_t baudrate);
 static uint8_t nbiot_mqtt_reconnect_fast(void);
 
+/**
+ * @brief  分配下一个非零 MQTT 发布消息 ID（1 ~ 65535 循环递增）
+ * @return 分配的 16 位消息 ID
+ */
 static uint16_t nbiot_next_mqtt_msgid(void)
 {
     uint16_t id = s_mqtt_msgid;
@@ -35,6 +39,13 @@ static uint16_t nbiot_next_mqtt_msgid(void)
     return id;
 }
 
+/**
+ * @brief  将底层 NB-IoT 发布返回码映射为传输层状态码并更新连续失败计数
+ * @param[in] nb_ret 底层 nbiot_mqtt_publish 返回码
+ * @retval TRANS_OK    发布成功（清零失败计数）
+ * @retval TRANS_BUSY  发布超时（累加失败计数）
+ * @retval TRANS_ERROR 发布错误（累加失败计数）
+ */
 static uint8_t nbiot_map_publish_result(uint8_t nb_ret)
 {
     switch (nb_ret)
@@ -74,13 +85,6 @@ uint8_t transmission_nbiot_init(void)
     return TRANS_ERROR;
 }
 
-/**
- * @brief   维护 NB-IoT MQTT 连接（掉线或连续发送失败时按节流周期自动重连）
- * @retval  TRANS_NO_DATA : 当前在线，无需重连
- *          TRANS_BUSY    : 处于重连冷却期，暂不动作
- *          TRANS_OK      : 本次重连成功
- *          TRANS_ERROR   : 本次重连失败
- */
 uint8_t transmission_nbiot_maintain(void)
 {
     uint32_t now = get_ms();
@@ -225,6 +229,13 @@ nbiot_status_t transmission_nbiot_get_status(void)
     return status;
 }
 
+/**
+ * @brief  不重启模块直接快速重建 MQTT TCP 会话并重新订阅控制主题
+ * @retval NBIOT_EOK     重连与订阅成功
+ * @retval NBIOT_EINVAL  MQTT 配置参数非法
+ * @retval NBIOT_ERROR   附着、建连或订阅失败
+ * @retval NBIOT_TIMEOUT 操作超时
+ */
 static uint8_t nbiot_mqtt_reconnect_fast(void)
 {
     uint8_t ret;
@@ -262,6 +273,14 @@ static uint8_t nbiot_mqtt_reconnect_fast(void)
     return NBIOT_EOK;
 }
 
+/**
+ * @brief  执行 NB-IoT 完整开机流程（OLED 提示、硬复位初始化、网络附着、MQTT 登录与订阅）
+ * @param[in] baudrate NB-IoT 串口通信波特率
+ * @retval NBIOT_EOK     启动并完成 MQTT 订阅
+ * @retval NBIOT_EINVAL  MQTT 配置参数非法
+ * @retval NBIOT_ERROR   某阶段执行失败
+ * @retval NBIOT_TIMEOUT 附着或连接超时
+ */
 static uint8_t nbiot_startup(uint32_t baudrate)
 {
     uint8_t ret;

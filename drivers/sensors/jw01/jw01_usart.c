@@ -21,13 +21,6 @@ static volatile uint16_t s_latest_ppm = 0U;
 static volatile uint32_t s_latest_tick_ms = 0U;
 static volatile uint8_t s_latest_valid = 0U;
 
-/**
- * @brief   原子读取后台缓存的最新有效 CO2 浓度与接收时刻
- * @param   ppm     : 输出最新 CO2 浓度（ppm）
- * @param   tick_ms : 输出该帧接收时刻（get_ms() 毫秒值）
- * @retval  1 : 已有有效缓存
- *          0 : 尚未收到任何有效帧
- */
 uint8_t jw01_uart_get_latest_ppm(uint16_t *ppm, uint32_t *tick_ms)
 {
     uint8_t valid;
@@ -56,11 +49,6 @@ uint8_t jw01_uart_get_latest_ppm(uint16_t *ppm, uint32_t *tick_ms)
     return 1U;
 }
 
-/**
- * @brief   原子重置 JW01 串口接收状态机（关中断清零缓冲与断帧定时器）
- * @param   无
- * @retval  无
- */
 void jw01_uart_rx_restart(void)
 {
     __disable_irq();
@@ -73,12 +61,6 @@ void jw01_uart_rx_restart(void)
     __enable_irq();
 }
 
-/**
- * @brief   获取接收到的完整 JW01 原始数据帧
- * @param   无
- * @retval  NULL : 尚未接收到完整帧
- *          其他 : 指向接收缓冲区的指针（末尾自动追加 '\0'）
- */
 uint8_t *jw01_uart_rx_get_frame(void)
 {
     if (s_uart_rx_frame.finsh == 1U)
@@ -89,12 +71,6 @@ uint8_t *jw01_uart_rx_get_frame(void)
     return NULL;
 }
 
-/**
- * @brief   获取当前接收到的完整 JW01 原始帧长度
- * @param   无
- * @retval  0    : 尚未接收到完整帧
- *          其他 : 完整帧的实际字节数
- */
 uint16_t jw01_uart_rx_get_frame_len(void)
 {
     if (s_uart_rx_frame.finsh == 1U)
@@ -105,9 +81,7 @@ uint16_t jw01_uart_rx_get_frame_len(void)
 }
 
 /**
- * @brief   JW01 断帧超时定时器底层时钟与 NVIC 初始化
- * @param   无
- * @retval  无
+ * @brief  初始化 JW01 断帧超时定时器底层时钟与 NVIC 中断优先级
  */
 static void jw01_timer_msp_init(void)
 {
@@ -124,9 +98,7 @@ static void jw01_timer_msp_init(void)
 }
 
 /**
- * @brief   JW01 超时定时器时基配置（10ms 断帧超时）
- * @param   无
- * @retval  无
+ * @brief  配置 JW01 断帧超时定时器时基（10 ms 断帧超时）
  */
 static void jw01_timer_init(void)
 {
@@ -144,11 +116,6 @@ static void jw01_timer_init(void)
     TIM_ITConfig(s_tim_handle, TIM_IT_Update, ENABLE);
 }
 
-/**
- * @brief   JW01 传感器专用串口（USART2）及相关引脚初始化
- * @param   baudrate : 串口通信波特率（JW01 默认 9600）
- * @retval  无
- */
 void jw01_uart_init(uint32_t baudrate)
 {
     GPIO_InitTypeDef gpio;
@@ -205,9 +172,7 @@ void jw01_uart_init(uint32_t baudrate)
 }
 
 /**
- * @brief   JW01 传感器串口中断服务函数（过滤 ORE/NE/FE/PE 硬件错误）
- * @param   无
- * @retval  无
+ * @brief  JW01 传感器串口中断服务函数（处理 RXNE 并过滤 ORE/NE/FE/PE 硬件错误）
  */
 void JW01_UART_IRQHandler(void)
 {
@@ -257,9 +222,7 @@ void JW01_UART_IRQHandler(void)
 }
 
 /**
- * @brief   JW01 超时断帧定时器中断服务函数（校验 6 字节帧并刷新后台有效缓存）
- * @param   无
- * @retval  无
+ * @brief  JW01 超时断帧定时器中断服务函数（校验 6 字节帧并刷新后台有效缓存）
  */
 void JW01_TIM_IRQHandler(void)
 {

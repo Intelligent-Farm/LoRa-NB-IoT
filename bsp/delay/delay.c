@@ -9,10 +9,6 @@ __IO uint32_t ulTicks; // 全局毫秒计数器
 static uint8_t delay_initialized_flag = 0; // 延迟函数初始化标志
 static float us_per_mini_tick;             // 每毫秒对应的微秒数
 
-/**
- * @brief       初始化 SysTick 为 1ms 滴答中断（使用 CMSIS 库函数）
- * @retval      无
- */
 void systick_init(void)
 {
     if (!delay_initialized_flag)
@@ -35,26 +31,16 @@ void systick_init(void)
     }
 }
 
-/**
- * @brief       毫秒级延迟
- * @param       Delay: 延迟时长，以毫秒为单位(千分之一秒)
- * @retval      无
- * @note        不允许在中断响应函数中调用此方法
- */
-void delay_ms(uint32_t Delay)
+void delay_ms(uint32_t ms)
 {
     systick_init();
 
     uint32_t start = ulTicks;
-    while ((uint32_t)(ulTicks - start) < Delay)
+    while ((uint32_t)(ulTicks - start) < ms)
     {
     }
 }
 
-/**
- * @brief       获取当前时间，以毫秒（千分之一秒）为单位
- * @retval      当前时间，单位为毫秒（千分之一秒）
- */
 uint32_t get_ms(void)
 {
     systick_init();
@@ -62,10 +48,6 @@ uint32_t get_ms(void)
     return ulTicks;
 }
 
-/**
- * @brief       获取当前的微秒级时间
- * @retval      当前的微秒级时间
- */
 uint64_t get_us(void)
 {
     systick_init();
@@ -93,10 +75,6 @@ uint64_t get_us(void)
     return tick;
 }
 
-/**
- * @brief       微秒级延迟
- * @param       us: 要延迟的时间，单位是微秒
- */
 void delay_us(uint32_t us)
 {
     systick_init();

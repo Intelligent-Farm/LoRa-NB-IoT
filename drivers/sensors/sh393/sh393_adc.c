@@ -6,12 +6,6 @@
 
 static ADC_TypeDef *g_adc_handle = SH393_ADC_INTERFACE;
 
-/**
- * @brief       SH393 ADC 初始化（GPIO、时钟、校准，带超时保护）
- * @param       无
- * @retval      SH393_ADC_EOK   : 初始化成功
- *              SH393_ADC_ERROR : 初始化失败
- */
 uint8_t sh393_adc_init(void)
 {
     GPIO_InitTypeDef gpio;
@@ -29,12 +23,6 @@ uint8_t sh393_adc_init(void)
     return SH393_ADC_EOK;
 }
 
-/**
- * @brief       读取 SH393 ADC 原始值（中值滤波）
- * @param       value: 存放 ADC 转换结果的指针
- * @retval      SH393_ADC_EOK   : 读取成功
- *              SH393_ADC_ERROR : 读取失败
- */
 uint8_t sh393_adc_read(uint16_t *value)
 {
     return adcx_get_value_filter(g_adc_handle, SH393_ADC_CHANNEL, ADC_SampleTime_239Cycles5, 8, value);

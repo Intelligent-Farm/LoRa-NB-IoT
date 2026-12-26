@@ -4,11 +4,6 @@
  */
 #include "led.h"
 
-/**
- * @brief   板载 LED 初始化（开漏输出，初始化前预置高电平保持熄灭）
- * @param   无
- * @retval  无
- */
 void led_init(void)
 {
     GPIO_InitTypeDef gpio;
@@ -23,11 +18,6 @@ void led_init(void)
     GPIO_Init(LED_GPIO_PORT, &gpio);
 }
 
-/**
- * @brief   LED0 阻塞闪烁（错误停机指示用）
- * @param   无
- * @retval  无
- */
 void led0_toggle(void)
 {
     while (1)
@@ -39,11 +29,6 @@ void led0_toggle(void)
     }
 }
 
-/**
- * @brief   非阻塞设置板载 LED 开关状态（低电平点亮）
- * @param   on : 非 0 点亮，0 熄灭
- * @retval  无
- */
 void led_set(uint8_t on)
 {
     GPIO_WriteBit(LED_GPIO_PORT, LED_GPIO_PIN, on ? Bit_RESET : Bit_SET);

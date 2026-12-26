@@ -15,6 +15,10 @@
 #error "main_actuator.c must only be compiled for the actuator (DEVICE_ACTUATOR) target"
 #endif
 
+/**
+ * @brief  执行器节点（DEVICE_ACTUATOR）主程序入口
+ * @return 永不返回（嵌入式常驻主循环）
+ */
 int main(void)
 {
     actuator_display_status_t act_status = {0};

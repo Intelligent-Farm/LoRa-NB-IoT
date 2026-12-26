@@ -31,44 +31,40 @@
 #define SHT30_CRC_POLYNOMIAL 0x31 /* X^8 + X^5 + X^4 + 1 */
 
 /* 错误码扩展 */
-#define SHT30_ETIMEOUT 2 /* 超时错误 */
-#define SHT30_ECRC     3 /* CRC校验错误 */
+#define SHT30_ETIMEOUT 2 /**< 通信超时错误 */
+#define SHT30_ECRC     3 /**< CRC 校验错误 */
 
 /* ==================== 高层 API ==================== */
 
 /**
- * @brief   初始化SHT30传感器
- * @param   无
- * @retval  SHT30_EOK   - 初始化成功
- *          SHT30_ERROR - 初始化失败
+ * @brief  初始化 SHT30 温湿度传感器（I2C 初始化并执行软复位验证通信）
+ * @retval SHT30_EOK   初始化成功
+ * @retval SHT30_ERROR I2C 通信或软复位失败
  */
 uint8_t sht30_init(void);
 
 /**
- * @brief   软件复位SHT30传感器
- * @param   无
- * @retval  SHT30_EOK   - 复位成功
- *          SHT30_ERROR - 复位失败
+ * @brief  向 SHT30 发送软复位命令并等待 1 ms 稳定
+ * @retval SHT30_EOK   复位成功
+ * @retval SHT30_ERROR I2C 通信失败
  */
 uint8_t sht30_soft_reset(void);
 
 /**
- * @brief   读取温湿度原始数据（16位格式）
- * @param   temp_raw - 温度原始值指针
- * @param   humi_raw - 湿度原始值指针
- * @retval  SHT30_EOK      - 读取成功
- *          SHT30_ECRC     - CRC校验失败
- *          SHT30_ETIMEOUT - 读取超时
+ * @brief  触发一次温湿度测量并读取 16 位原始采样值
+ * @param[out] temp_raw 温度原始值输出指针（16 位大端换算值）
+ * @param[out] humi_raw 湿度原始值输出指针（16 位大端换算值）
+ * @retval SHT30_EOK   读取成功
+ * @retval SHT30_ERROR I2C 通信失败
  */
 uint8_t sht30_read_humiture_raw(uint16_t *temp_raw, uint16_t *humi_raw);
 
 /**
- * @brief   读取温湿度数据（浮点格式）
- * @param   temp_celsius   - 温度值指针（单位：摄氏度）
- * @param   humi_percent   - 湿度值指针（单位：百分比）
- * @retval  SHT30_EOK      - 读取成功
- *          SHT30_ECRC     - CRC校验失败
- *          SHT30_ETIMEOUT - 读取超时
+ * @brief  执行一次温湿度测量并换算为工程单位
+ * @param[out] temp_celsius 温度输出指针（单位：摄氏度）
+ * @param[out] humi_percent 相对湿度输出指针（单位：%RH）
+ * @retval SHT30_EOK   测量成功
+ * @retval SHT30_ERROR I2C 通信失败
  */
 uint8_t sht30_measure(float *temp_celsius, float *humi_percent);
 

@@ -37,14 +37,37 @@
 
 /* ==================== 错误码 ==================== */
 
-#define SHT30_EOK   0
-#define SHT30_ERROR 1
+#define SHT30_EOK   0 /**< 操作成功 */
+#define SHT30_ERROR 1 /**< I2C 通信或设备错误 */
 
 /* ==================== 对外接口 ==================== */
 
+/**
+ * @brief  初始化 SHT30 使用的硬件 I2C 外设与 GPIO（上电检测到 BUSY 时自动恢复总线）
+ * @param[in] clock_speed I2C 时钟频率（单位：Hz，如 100000；为 0 时沿用上次速率）
+ */
 void sht30_i2c_init(uint32_t clock_speed);
+
+/**
+ * @brief  强制执行 SHT30 I2C 总线死锁恢复并重新初始化外设
+ */
 void sht30_i2c_recover(void);
+
+/**
+ * @brief  向 SHT30 发送 16 位大端命令码（超时或总线异常时自动触发恢复）
+ * @param[in] cmd 16 位命令码（如 0x2C06）
+ * @retval SHT30_EOK   发送成功
+ * @retval SHT30_ERROR 发送失败
+ */
 int sht30_i2c_write_cmd(uint16_t cmd);
+
+/**
+ * @brief  从 SHT30 读取指定字节数原始数据（超时或总线异常时自动触发恢复）
+ * @param[out] buf 接收数据缓冲区指针
+ * @param[in]  len 读取字节数（通常为 6）
+ * @retval SHT30_EOK   读取成功
+ * @retval SHT30_ERROR 读取失败
+ */
 int sht30_i2c_read_raw(uint8_t *buf, uint8_t len);
 
 #endif /* DRIVERS_SHT30_I2C_H */

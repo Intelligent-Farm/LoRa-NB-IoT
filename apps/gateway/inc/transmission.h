@@ -7,6 +7,10 @@
 
 #include "transmission_types.h"
 
+/**
+ * @brief  聚合查询网关当前 LoRa 就绪状态与 NB-IoT 联网/信号质量状态
+ * @return 聚合后的通信状态结构体 comm_status_t
+ */
 comm_status_t get_comm_status(void);
 
 #endif // !APP_TRANSMISSION_H

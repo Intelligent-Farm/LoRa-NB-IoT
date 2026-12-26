@@ -17,6 +17,11 @@ static const struct
     {CONTROL_DEVICE_VALVE, "\"valve\""},
     {CONTROL_DEVICE_RELAY, "\"relay\""}};
 
+/**
+ * @brief  跳过当前位置连续的 JSON 空白字符（空格、`\t`、`\r`、`\n`）
+ * @param[in,out] cursor 当前解析位置指针的引用
+ * @param[in]     end    输入缓冲区结束边界指针
+ */
 static void skip_whitespace(const char **cursor, const char *end)
 {
     while (*cursor < end && (**cursor == ' ' || **cursor == '\t' ||
@@ -26,7 +31,14 @@ static void skip_whitespace(const char **cursor, const char *end)
     }
 }
 
-/* 仅在完整匹配时前移，所有读取均严格限制在输入长度内 */
+/**
+ * @brief  尝试在游标处匹配并消费指定字面量文本（严格限界不越界）
+ * @param[in,out] cursor 当前解析位置指针的引用（仅完整匹配时前移）
+ * @param[in]     end    输入缓冲区结束边界指针
+ * @param[in]     text   期望匹配的字面量字符串
+ * @retval 1 匹配成功并已前移游标
+ * @retval 0 未匹配（游标不变）
+ */
 static int consume(const char **cursor, const char *end, const char *text)
 {
     size_t len = strlen(text);
@@ -38,6 +50,14 @@ static int consume(const char **cursor, const char *end, const char *text)
     return 1;
 }
 
+/**
+ * @brief  解析并消费 JSON 中的设备名称字符串值
+ * @param[in,out] cursor  当前解析位置指针的引用
+ * @param[in]     end     输入缓冲区结束边界指针
+ * @param[out]    out_dev 解析得到的设备类型枚举输出指针
+ * @retval 1 匹配到受支持的设备名
+ * @retval 0 未知设备名或格式错误
+ */
 static int parse_device_value(const char **cursor, const char *end, control_device_t *out_dev)
 {
     size_t i;
@@ -53,6 +73,11 @@ static int parse_device_value(const char **cursor, const char *end, control_devi
     return 0;
 }
 
+/**
+ * @brief  根据设备类型枚举查找对应的带双引号 JSON 设备名
+ * @param[in] device 设备类型枚举
+ * @return 对应的 JSON 设备名字面量指针；未知设备返回 NULL
+ */
 static const char *find_device_json_name(control_device_t device)
 {
     size_t i;

@@ -26,12 +26,24 @@
 
 /* ==================== 错误码 ==================== */
 
-#define SH393_ADC_EOK   ADC_EOK
-#define SH393_ADC_ERROR ADC_ERROR
+#define SH393_ADC_EOK   ADC_EOK   /**< 采样成功 */
+#define SH393_ADC_ERROR ADC_ERROR /**< 参数非法或 ADC 错误 */
 
 /* ==================== 对外接口 ==================== */
 
+/**
+ * @brief  初始化 SH393 模拟输入 GPIO 与 ADC1 DMA 外设
+ * @retval SH393_ADC_EOK   初始化成功
+ * @retval SH393_ADC_ERROR ADC 初始化或校准失败
+ */
 uint8_t sh393_adc_init(void);
+
+/**
+ * @brief  读取 SH393 通道的 12 位去极值平均滤波 ADC 值（8 样本）
+ * @param[out] value 滤波后 ADC 转换结果输出指针
+ * @retval SH393_ADC_EOK   读取成功
+ * @retval SH393_ADC_ERROR 参数非法或 ADC 未初始化
+ */
 uint8_t sh393_adc_read(uint16_t *value);
 
 #endif /* DRIVERS_SH393_ADC_H */

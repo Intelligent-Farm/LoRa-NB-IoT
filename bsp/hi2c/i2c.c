@@ -10,7 +10,8 @@
 #define I2C_BUS_ERROR_FLAGS (I2C_FLAG_BERR | I2C_FLAG_ARLO | I2C_FLAG_OVR)
 
 /**
- * @brief   清除硬件 I2C 异常标志并尝试发送 STOP 释放总线
+ * @brief  清除硬件 I2C 异常标志并尝试发送 STOP 释放总线
+ * @param[in] I2Cx I2C 外设句柄
  */
 static void i2c_abort_transfer(I2C_TypeDef *I2Cx)
 {
@@ -19,10 +20,14 @@ static void i2c_abort_transfer(I2C_TypeDef *I2Cx)
 }
 
 /**
- * @brief   带毫秒超时的 I2C 标志位等待
- * @retval  I2C_EOK         : 在超时内到达目标状态
- *          I2C_ERR_BUS     : 检测到总线错误（BERR/ARLO/OVR）
- *          I2C_ERR_TIMEOUT : 超时未就绪
+ * @brief  带毫秒超时的 I2C 标志位等待
+ * @param[in] I2Cx       I2C 外设句柄
+ * @param[in] flag       待检测的 I2C 标志位掩码
+ * @param[in] desired    期望到达的标志状态（SET / RESET）
+ * @param[in] timeout_ms 超时时间（单位：毫秒）
+ * @retval I2C_EOK         在超时内到达目标状态
+ * @retval I2C_ERR_BUS     检测到总线错误（BERR/ARLO/OVR）
+ * @retval I2C_ERR_TIMEOUT 超时未就绪
  */
 static int i2c_wait_flag(I2C_TypeDef *I2Cx, uint32_t flag, FlagStatus desired, uint32_t timeout_ms)
 {
@@ -44,9 +49,6 @@ static int i2c_wait_flag(I2C_TypeDef *I2Cx, uint32_t flag, FlagStatus desired, u
     return I2C_EOK;
 }
 
-/**
- * @brief   硬件 I2C 总线死锁自恢复（9 脉冲释放被从机拉低的 SDA + 生成 STOP）
- */
 void i2c_bus_recover(I2C_TypeDef *I2Cx,
                      GPIO_TypeDef *scl_port, uint16_t scl_pin,
                      GPIO_TypeDef *sda_port, uint16_t sda_pin)
@@ -105,14 +107,6 @@ void i2c_bus_recover(I2C_TypeDef *I2Cx,
     GPIO_Init(sda_port, &gpio);
 }
 
-/**
- * @brief   通过硬件 I2C 向从机写入多个字节（全步骤带超时保护）
- * @param   I2Cx  : I2C 外设句柄（I2C1 / I2C2）
- * @param   Addr  : 从机 8 位左对齐地址（A6..A0 0）
- * @param   pData : 待发送数据指针
- * @param   Size  : 发送字节数
- * @retval  I2C_EOK / I2C_ERR_ADDR / I2C_ERR_NACK / I2C_ERR_TIMEOUT / I2C_ERR_BUS
- */
 __weak int i2c_send_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, const uint8_t *pData, uint16_t Size)
 {
     uint32_t start;
@@ -215,14 +209,6 @@ __weak int i2c_send_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, const uint8_t *pData,
     return I2C_EOK;
 }
 
-/**
- * @brief   通过硬件 I2C 从从机读取多个字节（全步骤带超时保护）
- * @param   I2Cx    : I2C 外设句柄（I2C1 / I2C2）
- * @param   Addr    : 从机 8 位左对齐地址（A6..A0 0）
- * @param   pBuffer : 接收缓冲区指针
- * @param   Size    : 读取字节数
- * @retval  I2C_EOK / I2C_ERR_ADDR / I2C_ERR_TIMEOUT / I2C_ERR_BUS
- */
 __weak int i2c_receive_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, uint8_t *pBuffer, uint16_t Size)
 {
     uint32_t start;

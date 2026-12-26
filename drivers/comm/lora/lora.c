@@ -9,9 +9,7 @@
 /* ==================== 内部辅助函数 ==================== */
 
 /**
- * @brief   LoRa 模块硬件初始化（配置 MD0、AUX 引脚）
- * @param   无
- * @retval  无
+ * @brief  初始化 LoRa 模块 AUX（上拉输入）与 MD0（推挽输出，默认拉低）引脚
  */
 static void lora_hw_init(void)
 {
@@ -36,12 +34,12 @@ static void lora_hw_init(void)
 }
 
 /**
- * @brief   执行已由协议层构建完成的 AT 指令并等待 "OK" 应答
- * @param   build_len - 协议层构建函数返回值（< 0 表示参数错误）
- * @param   cmd       - 已构建的 AT 指令字符串
- * @retval  LORA_EOK    - 执行成功
- *          LORA_EINVAL - 参数非法
- *          LORA_ERROR  - 发送/应答失败
+ * @brief  执行已由协议层构建完成的 AT 指令并等待 `"OK"` 应答
+ * @param[in] build_len 协议层构建函数返回值（`< 0` 表示参数错误）
+ * @param[in] cmd       已构建的 AT 指令字符串
+ * @retval LORA_EOK    执行成功
+ * @retval LORA_EINVAL 参数非法
+ * @retval LORA_ERROR  发送或应答失败
  */
 static uint8_t lora_exec_built_cmd(int build_len, const char *cmd)
 {
@@ -57,12 +55,6 @@ static uint8_t lora_exec_built_cmd(int build_len, const char *cmd)
 
 /* ==================== 基础控制接口 ==================== */
 
-/**
- * @brief   LoRa 模块初始化
- * @param   baudrate - LoRa 模块 UART 通讯波特率
- * @retval  LORA_EOK   - 初始化成功
- *          LORA_ERROR - 初始化失败
- */
 uint8_t lora_init(uint32_t baudrate)
 {
     uint8_t ret;
@@ -77,46 +69,21 @@ uint8_t lora_init(uint32_t baudrate)
     return (ret == LORA_EOK) ? LORA_EOK : LORA_ERROR;
 }
 
-/**
- * @brief   LoRa 模块进入配置模式（MD0 拉高）
- * @param   无
- * @retval  无
- */
 void lora_enter_config(void)
 {
     LORA_MD0(1);
 }
 
-/**
- * @brief   LoRa 模块退出配置模式（MD0 拉低）
- * @param   无
- * @retval  无
- */
 void lora_exit_config(void)
 {
     LORA_MD0(0);
 }
 
-/**
- * @brief   判断 LoRa 模块是否空闲（AUX 低电平表示空闲）
- * @param   无
- * @retval  LORA_EOK   - 模块空闲
- *          LORA_EBUSY - 模块忙
- */
 uint8_t lora_free(void)
 {
     return (LORA_AUX() != 0) ? LORA_EBUSY : LORA_EOK;
 }
 
-/**
- * @brief   向 LoRa 模块发送 AT 指令并等待应答
- * @param   cmd     - 待发送的 AT 指令
- * @param   ack     - 期望等待的响应子串（NULL 表示不等待）
- * @param   timeout - 等待超时时间（ms）
- * @retval  LORA_EOK      - 匹配期望应答
- *          LORA_ERROR    - 收到模块 ERROR 应答或参数非法
- *          LORA_ETIMEOUT - 等待应答超时
- */
 uint8_t lora_send_at_cmd(const char *cmd, const char *ack, uint32_t timeout)
 {
     uint8_t *frame;
@@ -159,12 +126,6 @@ uint8_t lora_send_at_cmd(const char *cmd, const char *ack, uint32_t timeout)
     return LORA_ETIMEOUT;
 }
 
-/**
- * @brief   LoRa 模块 AT 指令连通性测试（最多重试 10 次）
- * @param   无
- * @retval  LORA_EOK   - 测试成功
- *          LORA_ERROR - 测试失败
- */
 uint8_t lora_at_test(void)
 {
     char cmd[LORA_AT_CMD_MAX_LEN];
@@ -188,100 +149,54 @@ uint8_t lora_at_test(void)
 
 /* ==================== 参数配置接口 ==================== */
 
-/**
- * @brief   LoRa 模块指令回显配置
- * @param   enable - LORA_DISABLE / LORA_ENABLE
- * @retval  LORA_EOK / LORA_ERROR / LORA_EINVAL
- */
 uint8_t lora_echo_config(lora_enable_t enable)
 {
     char cmd[LORA_AT_CMD_MAX_LEN];
     return lora_exec_built_cmd(lora_proto_build_echo(enable, cmd, sizeof(cmd)), cmd);
 }
 
-/**
- * @brief   LoRa 模块软件复位
- * @param   无
- * @retval  LORA_EOK / LORA_ERROR
- */
 uint8_t lora_sw_reset(void)
 {
     char cmd[LORA_AT_CMD_MAX_LEN];
     return lora_exec_built_cmd(lora_proto_build_sw_reset(cmd, sizeof(cmd)), cmd);
 }
 
-/**
- * @brief   LoRa 模块参数保存配置
- * @param   enable - LORA_DISABLE / LORA_ENABLE
- * @retval  LORA_EOK / LORA_ERROR / LORA_EINVAL
- */
 uint8_t lora_flash_config(lora_enable_t enable)
 {
     char cmd[LORA_AT_CMD_MAX_LEN];
     return lora_exec_built_cmd(lora_proto_build_flash(enable, cmd, sizeof(cmd)), cmd);
 }
 
-/**
- * @brief   LoRa 模块恢复出厂配置
- * @param   无
- * @retval  LORA_EOK / LORA_ERROR
- */
 uint8_t lora_default(void)
 {
     char cmd[LORA_AT_CMD_MAX_LEN];
     return lora_exec_built_cmd(lora_proto_build_default(cmd, sizeof(cmd)), cmd);
 }
 
-/**
- * @brief   LoRa 模块设备地址配置
- * @param   addr - 16 位设备地址
- * @retval  LORA_EOK / LORA_ERROR
- */
 uint8_t lora_addr_config(uint16_t addr)
 {
     char cmd[LORA_AT_CMD_MAX_LEN];
     return lora_exec_built_cmd(lora_proto_build_addr(addr, cmd, sizeof(cmd)), cmd);
 }
 
-/**
- * @brief   LoRa 模块发射功率配置
- * @param   tpower - 发射功率枚举
- * @retval  LORA_EOK / LORA_ERROR / LORA_EINVAL
- */
 uint8_t lora_tpower_config(lora_tpower_t tpower)
 {
     char cmd[LORA_AT_CMD_MAX_LEN];
     return lora_exec_built_cmd(lora_proto_build_tpower(tpower, cmd, sizeof(cmd)), cmd);
 }
 
-/**
- * @brief   LoRa 模块工作模式配置
- * @param   workmode - 工作模式枚举
- * @retval  LORA_EOK / LORA_ERROR / LORA_EINVAL
- */
 uint8_t lora_workmode_config(lora_workmode_t workmode)
 {
     char cmd[LORA_AT_CMD_MAX_LEN];
     return lora_exec_built_cmd(lora_proto_build_workmode(workmode, cmd, sizeof(cmd)), cmd);
 }
 
-/**
- * @brief   LoRa 模块发送模式配置
- * @param   tmode - 发送模式枚举
- * @retval  LORA_EOK / LORA_ERROR / LORA_EINVAL
- */
 uint8_t lora_tmode_config(lora_tmode_t tmode)
 {
     char cmd[LORA_AT_CMD_MAX_LEN];
     return lora_exec_built_cmd(lora_proto_build_tmode(tmode, cmd, sizeof(cmd)), cmd);
 }
 
-/**
- * @brief   LoRa 模块空中速率和信道配置
- * @param   wlrate  - 空中速率枚举
- * @param   channel - 信道（0~31）
- * @retval  LORA_EOK / LORA_ERROR / LORA_EINVAL
- */
 uint8_t lora_wlrate_channel_config(lora_wlrate_t wlrate, uint8_t channel)
 {
     char cmd[LORA_AT_CMD_MAX_LEN];
@@ -289,36 +204,18 @@ uint8_t lora_wlrate_channel_config(lora_wlrate_t wlrate, uint8_t channel)
         lora_proto_build_wlrate_channel(wlrate, channel, cmd, sizeof(cmd)), cmd);
 }
 
-/**
- * @brief   LoRa 模块休眠时间配置
- * @param   wltime - 休眠时间枚举
- * @retval  LORA_EOK / LORA_ERROR / LORA_EINVAL
- */
 uint8_t lora_wltime_config(lora_wltime_t wltime)
 {
     char cmd[LORA_AT_CMD_MAX_LEN];
     return lora_exec_built_cmd(lora_proto_build_wltime(wltime, cmd, sizeof(cmd)), cmd);
 }
 
-/**
- * @brief   LoRa 模块串口参数配置
- * @param   baudrate - 波特率枚举
- * @param   parity   - 校验位枚举
- * @retval  LORA_EOK / LORA_ERROR / LORA_EINVAL
- */
 uint8_t lora_uart_config(lora_uartrate_t baudrate, lora_uartpari_t parity)
 {
     char cmd[LORA_AT_CMD_MAX_LEN];
     return lora_exec_built_cmd(lora_proto_build_uart(baudrate, parity, cmd, sizeof(cmd)), cmd);
 }
 
-/**
- * @brief   在配置模式下批量下发完整 LoRa 参数配置
- * @param   cfg - 指向参数配置结构体的指针
- * @retval  LORA_EOK    - 全部参数配置成功
- *          LORA_EINVAL - 配置指针为空或参数非法
- *          LORA_ERROR  - 某项配置下发失败
- */
 uint8_t lora_apply_config(const lora_config_t *cfg)
 {
     uint8_t ret;

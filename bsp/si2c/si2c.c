@@ -8,6 +8,10 @@ static uint8_t si2c_send_byte(uint8_t Byte);
 static uint8_t si2c_receive_byte(uint8_t Ack);
 static void si2c_send_stop(void);
 
+/**
+ * @brief  软件 I2C 时序粗略微秒延时
+ * @param[in] us 延时微秒数（空循环计数近似）
+ */
 void delay(uint32_t us)
 {
     for (uint32_t i = 0; i < 8 * us; i++)
@@ -15,7 +19,7 @@ void delay(uint32_t us)
 }
 
 /**
- * @brief       对软件I2C硬件进行初始化
+ * @brief  配置软件 I2C 对应的 SCL/SDA GPIO 为开漏输出并拉高
  */
 static void si2c_hw_init(void)
 {
@@ -44,18 +48,16 @@ static void si2c_hw_init(void)
     GPIO_Init(SI2C_SDA_GPIO_PORT, &gpio);
 }
 
-/**
- * @brief       对软件I2C进行初始化
- */
 void si2c_init(void)
 {
     si2c_hw_init();
 }
 
 /**
- * @brief       发送一个字节
- * @param       Byte: 要发送的字节
- * @retval      0: ACK，其它: NAK
+ * @brief  通过软件 I2C 发送单个字节并采样从机应答位
+ * @param[in] Byte 待发送字节
+ * @retval 0 从机返回 ACK
+ * @retval 1 从机返回 NACK
  */
 static uint8_t si2c_send_byte(uint8_t Byte)
 {
@@ -81,15 +83,6 @@ static uint8_t si2c_send_byte(uint8_t Byte)
     return SI2C_SDA_READ();
 }
 
-/**
- * @brief       通过软件I2C向从机写入多个字节
- * @param       Addr: 填写从机的地址，左对齐 - A6 A5 A4 A3 A2 A1 A0 0
- * @param       pData: 要发送的数据（数组）
- * @param       Size: 要发送的数据的数量，以字节为单位
- * @retval      0: 发送成功
- * @retval      -1: 寻址失败
- * @retval      -2: 数据被拒收
- */
 __weak int si2c_send_bytes(uint8_t Addr, const uint8_t *pData, uint16_t Size)
 {
     SI2C_SDA_WRITE(1);
@@ -123,9 +116,9 @@ __weak int si2c_send_bytes(uint8_t Addr, const uint8_t *pData, uint16_t Size)
 }
 
 /**
- * @brief       从从机读取一个字节的数据
- * @param       Ack: 0 - 回NAK，1 - 回ACK
- * @retval      读取到的数据
+ * @brief  通过软件 I2C 从从机读取单个字节并发送应答位
+ * @param[in] Ack 应答控制（0：回复 NACK，非 0：回复 ACK）
+ * @return 读取到的 1 字节数据
  */
 static uint8_t si2c_receive_byte(uint8_t Ack)
 {
@@ -167,14 +160,6 @@ static uint8_t si2c_receive_byte(uint8_t Ack)
     return ret;
 }
 
-/**
- * @brief       通过软件I2C从从机读多个字节
- * @param       Addr: 填写从机的地址，左对齐 - A6 A5 A4 A3 A2 A1 A0 0
- * @param       pBuffer: 接收缓冲区（数组）
- * @param       Size: 要读取的数据的数量，以字节为单位
- * @retval      0: 发送成功
- * @retval      -1: 寻址失败
- */
 __weak int si2c_receive_bytes(uint8_t Addr, uint8_t *pBuffer, uint16_t Size)
 {
     SI2C_SDA_WRITE(1);
@@ -204,21 +189,13 @@ __weak int si2c_receive_bytes(uint8_t Addr, uint8_t *pBuffer, uint16_t Size)
     return 0;
 }
 
-/**
- * @brief 回调函数
- *
- * @param addr
- * @param pdata
- * @param size
- * @return int
- */
 int si2c_write_bytes(uint8_t addr, const uint8_t *pdata, uint16_t size)
 {
     return si2c_send_bytes(addr, pdata, size);
 }
 
 /**
- * @brief       发送停止位
+ * @brief  在软件 I2C 总线上产生 STOP 停止信号
  */
 static void si2c_send_stop(void)
 {

@@ -38,6 +38,11 @@ typedef nbiot_wait_action_t (*nbiot_frame_handler_t)(const char *frame, void *ct
 
 /* ==================== URC 保护队列 ==================== */
 
+/**
+ * @brief  MQTT 下行消息 URC 回调：将消息压入前台环形缓存队列
+ * @param[in] msg 解析完成的 MQTT 接收消息指针
+ * @param[in] ctx 回调上下文指针（未使用）
+ */
 static void nbiot_on_mqtt_recv(const nbiot_mqtt_recv_t *msg, void *ctx)
 {
     (void)ctx;
@@ -52,12 +57,21 @@ static void nbiot_on_mqtt_recv(const nbiot_mqtt_recv_t *msg, void *ctx)
     s_mqtt_queue_count++;
 }
 
+/**
+ * @brief  MQTT 下行消息解析异常回调：置位队列错误标志
+ * @param[in] ctx 回调上下文指针（未使用）
+ */
 static void nbiot_on_mqtt_recv_error(void *ctx)
 {
     (void)ctx;
     s_mqtt_queue_error = 1U;
 }
 
+/**
+ * @brief  MQTT 链路状态 URC 回调：默认 socket 断连时清除在线标志
+ * @param[in] stat 链路状态结构体指针
+ * @param[in] ctx  回调上下文指针（未使用）
+ */
 static void nbiot_on_mqtt_stat(const nbiot_mqtt_stat_t *stat, void *ctx)
 {
     (void)ctx;
@@ -75,7 +89,7 @@ static const nbiot_urc_handlers_t k_urc_handlers = {
     nbiot_on_mqtt_stat};
 
 /**
- * @brief   在清空 UART 接收缓冲前，提取当前帧中夹带的 +ECMTRECV/+ECMTSTAT 推送
+ * @brief  在清空 UART 接收缓冲前，提取当前帧中夹带的 `+ECMTRECV`/`+ECMTSTAT` 推送
  */
 static void nbiot_rx_restart_preserve_mqtt(void)
 {
@@ -91,7 +105,7 @@ static void nbiot_rx_restart_preserve_mqtt(void)
 /* ==================== 硬件初始化与统一 AT 事务引擎 ==================== */
 
 /**
- * @brief   NB-IoT 模块硬件引脚初始化（PWR / RESET）
+ * @brief  NB-IoT 模块硬件引脚初始化（PWR / RESET）
  */
 static void nbiot_hw_init(void)
 {
@@ -115,12 +129,15 @@ static void nbiot_hw_init(void)
 }
 
 /**
- * @brief   发送 AT 指令并按回调轮询解析响应，确保每帧均保留 MQTT 异步 URC
- * @param   cmd        - 待发送的 AT 指令（不含 \r\n）
- * @param   timeout_ms - 等待超时时间（ms）
- * @param   handler    - 帧处理回调（NULL 表示发送后不等待应答）
- * @param   ctx        - 回调上下文
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT / NBIOT_EINVAL
+ * @brief  发送 AT 指令并按回调轮询解析响应，确保每帧均保留 MQTT 异步 URC
+ * @param[in]     cmd        待发送的 AT 指令（不含 `\r\n`）
+ * @param[in]     timeout_ms 等待超时时间（单位：毫秒）
+ * @param[in]     handler    帧处理回调（传入 NULL 表示发送后不等待应答）
+ * @param[in,out] ctx        回调上下文指针
+ * @retval NBIOT_EOK     命令完成并成功
+ * @retval NBIOT_ERROR   收到错误应答或业务校验失败
+ * @retval NBIOT_TIMEOUT 等待应答超时
+ * @retval NBIOT_EINVAL  命令字符串为空
  */
 static uint8_t nbiot_send_and_wait(const char *cmd, uint32_t timeout_ms,
                                    nbiot_frame_handler_t handler, void *ctx)
@@ -168,6 +185,14 @@ static uint8_t nbiot_send_and_wait(const char *cmd, uint32_t timeout_ms,
 
 /* ==================== 各命令响应帧处理器 ==================== */
 
+/**
+ * @brief  通用关键词应答帧处理器
+ * @param[in] frame 模块接收帧字符串
+ * @param[in] ctx   期望匹配的子串指针（const char *）
+ * @retval NBIOT_WAIT_DONE_OK    匹配到期望应答
+ * @retval NBIOT_WAIT_DONE_ERROR 收到模块错误应答
+ * @retval NBIOT_WAIT_CONTINUE   未命中，继续等待下一帧
+ */
 static nbiot_wait_action_t nbiot_handle_ack_frame(const char *frame, void *ctx)
 {
     const char *ack = (const char *)ctx;
@@ -183,6 +208,16 @@ static nbiot_wait_action_t nbiot_handle_ack_frame(const char *frame, void *ctx)
     return NBIOT_WAIT_CONTINUE;
 }
 
+/**
+ * @brief  发送 AT 指令并等待指定应答关键词
+ * @param[in] cmd     AT 指令字符串（不含 `\r\n`）
+ * @param[in] ack     期望匹配的应答子串（传入 NULL 表示不等待）
+ * @param[in] timeout 等待超时时间（单位：毫秒）
+ * @retval NBIOT_EOK     成功
+ * @retval NBIOT_EINVAL  参数非法
+ * @retval NBIOT_ERROR   模块返回错误
+ * @retval NBIOT_TIMEOUT 等待超时
+ */
 static uint8_t nbiot_send_at_cmd(const char *cmd, const char *ack, uint32_t timeout)
 {
     if (ack != NULL && ack[0] == '\0')
@@ -200,6 +235,14 @@ typedef struct
     uint8_t got_value;
 } nbiot_csq_ctx_t;
 
+/**
+ * @brief  `AT+CSQ` 响应帧处理器
+ * @param[in]     frame 模块接收帧字符串
+ * @param[in,out] ctx   nbiot_csq_ctx_t 上下文指针
+ * @retval NBIOT_WAIT_DONE_OK    成功解析 `+CSQ` 并收到 `"OK"`
+ * @retval NBIOT_WAIT_DONE_ERROR 收到错误或 `"OK"` 前未解析到有效值
+ * @retval NBIOT_WAIT_CONTINUE   等待后续帧
+ */
 static nbiot_wait_action_t nbiot_handle_csq_frame(const char *frame, void *ctx)
 {
     nbiot_csq_ctx_t *c = (nbiot_csq_ctx_t *)ctx;
@@ -225,6 +268,14 @@ typedef struct
     uint8_t got_value;
 } nbiot_creg_ctx_t;
 
+/**
+ * @brief  `AT+CREG?` 响应帧处理器
+ * @param[in]     frame 模块接收帧字符串
+ * @param[in,out] ctx   nbiot_creg_ctx_t 上下文指针
+ * @retval NBIOT_WAIT_DONE_OK    成功解析 `+CREG` 并收到 `"OK"`
+ * @retval NBIOT_WAIT_DONE_ERROR 收到错误或 `"OK"` 前未解析到有效值
+ * @retval NBIOT_WAIT_CONTINUE   等待后续帧
+ */
 static nbiot_wait_action_t nbiot_handle_creg_frame(const char *frame, void *ctx)
 {
     nbiot_creg_ctx_t *c = (nbiot_creg_ctx_t *)ctx;
@@ -250,6 +301,14 @@ typedef struct
     uint8_t got_value;
 } nbiot_cgatt_ctx_t;
 
+/**
+ * @brief  `AT+CGATT?` 响应帧处理器
+ * @param[in]     frame 模块接收帧字符串
+ * @param[in,out] ctx   nbiot_cgatt_ctx_t 上下文指针
+ * @retval NBIOT_WAIT_DONE_OK    收到 `"OK"` 且已附着（`attached == 1`）
+ * @retval NBIOT_WAIT_DONE_ERROR 收到错误、未附着或未解析到状态
+ * @retval NBIOT_WAIT_CONTINUE   等待后续帧
+ */
 static nbiot_wait_action_t nbiot_handle_cgatt_frame(const char *frame, void *ctx)
 {
     nbiot_cgatt_ctx_t *c = (nbiot_cgatt_ctx_t *)ctx;
@@ -275,6 +334,14 @@ typedef struct
     uint8_t got_time;
 } nbiot_cclk_ctx_t;
 
+/**
+ * @brief  `AT+CCLK?` 响应帧处理器
+ * @param[in]     frame 模块接收帧字符串
+ * @param[in,out] ctx   nbiot_cclk_ctx_t 上下文指针
+ * @retval NBIOT_WAIT_DONE_OK    成功解析 `+CCLK` 并收到 `"OK"`
+ * @retval NBIOT_WAIT_DONE_ERROR 收到错误或 `"OK"` 前未解析到有效时间
+ * @retval NBIOT_WAIT_CONTINUE   等待后续帧
+ */
 static nbiot_wait_action_t nbiot_handle_cclk_frame(const char *frame, void *ctx)
 {
     nbiot_cclk_ctx_t *c = (nbiot_cclk_ctx_t *)ctx;
@@ -294,6 +361,14 @@ static nbiot_wait_action_t nbiot_handle_cclk_frame(const char *frame, void *ctx)
     return NBIOT_WAIT_CONTINUE;
 }
 
+/**
+ * @brief  `AT+ECMTOPEN` 响应帧处理器
+ * @param[in] frame 模块接收帧字符串
+ * @param[in] ctx   目标 socket_id 指针（const uint8_t *）
+ * @retval NBIOT_WAIT_DONE_OK    目标 socket 打开成功（`result == 0`）
+ * @retval NBIOT_WAIT_DONE_ERROR 收到错误或打开失败
+ * @retval NBIOT_WAIT_CONTINUE   等待后续帧
+ */
 static nbiot_wait_action_t nbiot_handle_mqtt_open_frame(const char *frame, void *ctx)
 {
     uint8_t socket_id = *(const uint8_t *)ctx;
@@ -310,6 +385,14 @@ static nbiot_wait_action_t nbiot_handle_mqtt_open_frame(const char *frame, void 
     return NBIOT_WAIT_CONTINUE;
 }
 
+/**
+ * @brief  `AT+ECMTCONN` 响应帧处理器（连接成功时置位 g_nb_mqtt_connected）
+ * @param[in] frame 模块接收帧字符串
+ * @param[in] ctx   目标 socket_id 指针（const uint8_t *）
+ * @retval NBIOT_WAIT_DONE_OK    目标 socket 登录成功（`result == 0` 且 `connack == 0`）
+ * @retval NBIOT_WAIT_DONE_ERROR 收到错误或登录失败
+ * @retval NBIOT_WAIT_CONTINUE   等待后续帧
+ */
 static nbiot_wait_action_t nbiot_handle_mqtt_conn_frame(const char *frame, void *ctx)
 {
     uint8_t socket_id = *(const uint8_t *)ctx;
@@ -338,6 +421,14 @@ typedef struct
     uint8_t qos;
 } nbiot_mqtt_sub_ctx_t;
 
+/**
+ * @brief  `AT+ECMTSUB` 响应帧处理器
+ * @param[in] frame 模块接收帧字符串
+ * @param[in] ctx   nbiot_mqtt_sub_ctx_t 请求上下文指针
+ * @retval NBIOT_WAIT_DONE_OK    订阅成功且返回合法协商 QoS
+ * @retval NBIOT_WAIT_DONE_ERROR 收到错误或订阅被拒绝
+ * @retval NBIOT_WAIT_CONTINUE   等待后续帧
+ */
 static nbiot_wait_action_t nbiot_handle_mqtt_sub_frame(const char *frame, void *ctx)
 {
     const nbiot_mqtt_sub_ctx_t *req = (const nbiot_mqtt_sub_ctx_t *)ctx;
@@ -368,6 +459,14 @@ typedef struct
     int result_val;
 } nbiot_mqtt_pub_ctx_t;
 
+/**
+ * @brief  `AT+ECMTPUB` 响应帧处理器
+ * @param[in]     frame 模块接收帧字符串
+ * @param[in,out] ctx   nbiot_mqtt_pub_ctx_t 上下文指针
+ * @retval NBIOT_WAIT_DONE_OK    收到 `"OK"` 且发布结果正常（或仅返回 `"OK"`）
+ * @retval NBIOT_WAIT_DONE_ERROR 收到错误或发布结果非 0
+ * @retval NBIOT_WAIT_CONTINUE   等待后续帧
+ */
 static nbiot_wait_action_t nbiot_handle_mqtt_pub_frame(const char *frame, void *ctx)
 {
     nbiot_mqtt_pub_ctx_t *c = (nbiot_mqtt_pub_ctx_t *)ctx;
@@ -395,19 +494,11 @@ static nbiot_wait_action_t nbiot_handle_mqtt_pub_frame(const char *frame, void *
 
 /* ==================== 公开接口实现 ==================== */
 
-/**
- * @brief   转义 JSON 字符串用于 AT 指令（兼容接口，转发至协议层）
- */
 int escape_json_for_at(char *dst, size_t dst_len, const char *src)
 {
     return nbiot_proto_escape_json(dst, dst_len, src);
 }
 
-/**
- * @brief   NB-IoT 模块初始化（硬复位 + UART 初始化 + AT 握手 + 关闭回显）
- * @param   baudrate - UART 波特率
- * @retval  NBIOT_EOK / NBIOT_ERROR
- */
 uint8_t nbiot_init(uint32_t baudrate)
 {
     nbiot_hw_init();
@@ -431,10 +522,6 @@ uint8_t nbiot_init(uint32_t baudrate)
     return NBIOT_EOK;
 }
 
-/**
- * @brief   NB-IoT AT 连通性测试（最多重试 10 次）
- * @retval  NBIOT_EOK / NBIOT_ERROR
- */
 uint8_t nbiot_at_test(void)
 {
     uint8_t i;
@@ -449,11 +536,6 @@ uint8_t nbiot_at_test(void)
     return NBIOT_ERROR;
 }
 
-/**
- * @brief   NB-IoT 指令回显配置
- * @param   enable - NBIOT_DISABLE / NBIOT_ENABLE
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_EINVAL
- */
 uint8_t nbiot_echo_config(nbiot_enable_t enable)
 {
     if (nbiot_proto_build_echo(enable, s_at_cmd_buf, sizeof(s_at_cmd_buf)) < 0)
@@ -465,10 +547,6 @@ uint8_t nbiot_echo_config(nbiot_enable_t enable)
                : NBIOT_ERROR;
 }
 
-/**
- * @brief   NB-IoT 模块软件复位
- * @retval  NBIOT_EOK / NBIOT_ERROR
- */
 uint8_t nbiot_sw_reset(void)
 {
     return (nbiot_send_at_cmd("AT+NRB", "OK", NBIOT_LONG_TIMEOUT) == NBIOT_EOK)
@@ -476,20 +554,11 @@ uint8_t nbiot_sw_reset(void)
                : NBIOT_ERROR;
 }
 
-/**
- * @brief   检查 SIM 卡状态
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT
- */
 uint8_t nbiot_check_sim(void)
 {
     return nbiot_send_at_cmd("AT+CPIN?", "READY", NBIOT_AT_TIMEOUT);
 }
 
-/**
- * @brief   查询 NB-IoT 信号质量
- * @param   csq - 输出信号质量结构体指针
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT / NBIOT_EINVAL
- */
 uint8_t nbiot_get_csq(nbiot_csq_t *csq)
 {
     nbiot_csq_ctx_t ctx = {{0, 0}, 0U};
@@ -508,11 +577,6 @@ uint8_t nbiot_get_csq(nbiot_csq_t *csq)
     return ret;
 }
 
-/**
- * @brief   查询 NB-IoT 网络注册状态
- * @param   stat - 输出注册状态枚举指针
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT / NBIOT_EINVAL
- */
 uint8_t nbiot_get_creg(nbiot_creg_stat_t *stat)
 {
     nbiot_creg_ctx_t ctx = {NBIOT_CREG_NOT_REGISTERED, 0U};
@@ -531,30 +595,17 @@ uint8_t nbiot_get_creg(nbiot_creg_stat_t *stat)
     return ret;
 }
 
-/**
- * @brief   发起网络附着（AT+CGATT=1）
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT
- */
 uint8_t nbiot_attach_network(void)
 {
     return nbiot_send_at_cmd("AT+CGATT=1", "OK", NBIOT_LONG_TIMEOUT);
 }
 
-/**
- * @brief   查询 NB-IoT 是否已完成网络附着（AT+CGATT?）
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT
- */
 uint8_t nbiot_is_attached(void)
 {
     nbiot_cgatt_ctx_t ctx = {0U, 0U};
     return nbiot_send_and_wait("AT+CGATT?", NBIOT_CGATT_TIMEOUT_MS, nbiot_handle_cgatt_frame, &ctx);
 }
 
-/**
- * @brief   请求网络附着并轮询等待直到附着成功或超时
- * @param   timeout_ms - 最长等待时长（ms）
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT
- */
 uint8_t nbiot_wait_attached(uint32_t timeout_ms)
 {
     uint32_t start = get_ms();
@@ -576,10 +627,6 @@ uint8_t nbiot_wait_attached(uint32_t timeout_ms)
     return NBIOT_TIMEOUT;
 }
 
-/**
- * @brief   打开 MQTT 网络连接
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT / NBIOT_EINVAL
- */
 uint8_t nbiot_mqtt_open(uint8_t socket_id, const char *host, uint16_t port)
 {
     if (nbiot_proto_build_mqtt_open(socket_id, host, port,
@@ -591,10 +638,6 @@ uint8_t nbiot_mqtt_open(uint8_t socket_id, const char *host, uint16_t port)
                                nbiot_handle_mqtt_open_frame, &socket_id);
 }
 
-/**
- * @brief   MQTT 登录连接
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT / NBIOT_EINVAL
- */
 uint8_t nbiot_mqtt_connect(uint8_t socket_id, const char *clientid,
                            const char *username, const char *password)
 {
@@ -609,10 +652,6 @@ uint8_t nbiot_mqtt_connect(uint8_t socket_id, const char *clientid,
                                nbiot_handle_mqtt_conn_frame, &socket_id);
 }
 
-/**
- * @brief   MQTT 订阅主题
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT / NBIOT_EINVAL
- */
 uint8_t nbiot_mqtt_subscribe(uint8_t socket_id, uint16_t msgid,
                              const char *topic, uint8_t qos)
 {
@@ -631,10 +670,6 @@ uint8_t nbiot_mqtt_subscribe(uint8_t socket_id, uint16_t msgid,
                                nbiot_handle_mqtt_sub_frame, &req);
 }
 
-/**
- * @brief   MQTT 文本负载发布消息
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT / NBIOT_EINVAL
- */
 uint8_t nbiot_mqtt_publish(uint8_t socket_id, uint16_t msgid,
                            uint8_t qos, uint8_t retain,
                            const char *topic, const char *payload)
@@ -655,10 +690,6 @@ uint8_t nbiot_mqtt_publish(uint8_t socket_id, uint16_t msgid,
                                nbiot_handle_mqtt_pub_frame, &ctx);
 }
 
-/**
- * @brief   MQTT 十六进制负载发布消息（负载不加双引号）
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT / NBIOT_EINVAL
- */
 uint8_t nbiot_mqtt_publish_hex(uint8_t socket_id, uint16_t msgid,
                                uint8_t qos, uint8_t retain,
                                const char *topic, const char *payload_hex)
@@ -679,10 +710,6 @@ uint8_t nbiot_mqtt_publish_hex(uint8_t socket_id, uint16_t msgid,
                                nbiot_handle_mqtt_pub_frame, &ctx);
 }
 
-/**
- * @brief   关闭 MQTT 连接
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT / NBIOT_EINVAL
- */
 uint8_t nbiot_mqtt_close(uint8_t socket_id)
 {
     uint8_t ret;
@@ -700,14 +727,6 @@ uint8_t nbiot_mqtt_close(uint8_t socket_id)
     return ret;
 }
 
-/**
- * @brief   接收一条已缓存或刚到达的 MQTT 消息
- * @param   recv - 输出接收消息结构体指针
- * @retval  NBIOT_EOK    - 成功提取一条消息
- *          NBIOT_EBUSY  - 暂无消息
- *          NBIOT_ERROR  - 帧解析异常或队列溢出
- *          NBIOT_EINVAL - 参数为空
- */
 uint8_t nbiot_mqtt_recv(nbiot_mqtt_recv_t *recv)
 {
     uint8_t had_frame = 0U;
@@ -741,11 +760,6 @@ uint8_t nbiot_mqtt_recv(nbiot_mqtt_recv_t *recv)
     return NBIOT_EBUSY;
 }
 
-/**
- * @brief   通过 AT+CCLK? 获取网络时间并转换为 Unix 时间戳
- * @param   timestamp - 输出参数，返回计算得到的 Unix 时间戳
- * @retval  NBIOT_EOK / NBIOT_ERROR / NBIOT_TIMEOUT / NBIOT_EINVAL
- */
 uint8_t nbiot_get_timestamp(uint32_t *timestamp)
 {
     nbiot_cclk_ctx_t ctx = {{0U, 0U, 0U, 0U, 0U, 0U, '+', 0U}, 0U};

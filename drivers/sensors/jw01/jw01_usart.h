@@ -37,17 +37,43 @@
 
 /* ==================== 错误码 ==================== */
 
-#define JW01_EOK      0
-#define JW01_ERROR    1
-#define JW01_ETIMEOUT 2
-#define JW01_EINVAL   3
+#define JW01_EOK      0 /**< 操作成功 */
+#define JW01_ERROR    1 /**< 通用错误 */
+#define JW01_ETIMEOUT 2 /**< 接收超时 */
+#define JW01_EINVAL   3 /**< 参数非法 */
 
 /* ==================== 对外接口 ==================== */
 
+/**
+ * @brief  初始化 JW01 传感器专用串口、GPIO、断帧定时器及接收中断
+ * @param[in] baudrate 串口波特率（JW01 默认 9600）
+ */
 void jw01_uart_init(uint32_t baudrate);
+
+/**
+ * @brief  原子重置 JW01 串口接收状态机与断帧定时器
+ */
 void jw01_uart_rx_restart(void);
+
+/**
+ * @brief  获取接收到的完整 JW01 原始数据帧指针
+ * @return 完整帧缓冲区指针（末尾自动追加 `\0`）；尚未收满一帧时返回 NULL
+ */
 uint8_t *jw01_uart_rx_get_frame(void);
+
+/**
+ * @brief  获取当前完整 JW01 原始数据帧长度
+ * @return 完整帧的实际字节数；尚未收满一帧时返回 0
+ */
 uint16_t jw01_uart_rx_get_frame_len(void);
+
+/**
+ * @brief  原子读取后台断帧中断缓存的最新有效 CO2 浓度与接收时刻
+ * @param[out] ppm     CO2 浓度输出指针（单位：ppm，可为 NULL）
+ * @param[out] tick_ms 该帧接收时刻输出指针（get_ms() 毫秒值，可为 NULL）
+ * @retval 1 存在有效缓存并已输出
+ * @retval 0 尚未收到任何有效帧
+ */
 uint8_t jw01_uart_get_latest_ppm(uint16_t *ppm, uint32_t *tick_ms);
 
 #endif /* DRIVERS_JW01_USART_H */

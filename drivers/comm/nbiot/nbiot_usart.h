@@ -42,10 +42,34 @@
 
 /* ==================== 对外接口 ==================== */
 
+/**
+ * @brief  初始化 NB-IoT 串口（USART3）、GPIO、断帧定时器（TIM3）及对应中断
+ * @param[in] baudrate 串口通信波特率（如 115200）
+ */
 void nbiot_uart_init(uint32_t baudrate);
+
+/**
+ * @brief  通过 NB-IoT 串口格式化发送数据（超出缓冲上限时自动截断）
+ * @param[in] fmt printf 风格格式字符串
+ * @param[in] ... 可变参数列表
+ */
 void nbiot_uart_printf(const char *fmt, ...);
+
+/**
+ * @brief  原子复位 NB-IoT 串口接收状态机与断帧定时器以准备接收下一帧
+ */
 void nbiot_uart_rx_restart(void);
+
+/**
+ * @brief  获取 NB-IoT 串口接收完成的完整数据帧指针
+ * @return 完整帧缓冲区指针（末尾自动追加 `\0`）；尚未收满一帧时返回 NULL
+ */
 uint8_t *nbiot_uart_rx_get_frame(void);
+
+/**
+ * @brief  获取 NB-IoT 串口接收完成的完整数据帧长度
+ * @return 完整帧的实际字节数；尚未收满一帧时返回 0
+ */
 uint16_t nbiot_uart_rx_get_frame_len(void);
 
 #endif /* DRIVERS_NBIOT_USART_H */

@@ -17,11 +17,6 @@ static struct
 } g_uart_rx_frame = {0};                             /* LoRa UART接收帧缓冲信息结构体 */
 static uint8_t g_uart_tx_buf[LORA_UART_TX_BUF_SIZE]; /* LoRa UART发送缓冲 */
 
-/**
- * @brief       LoRa UART printf
- * @param       fmt: 待打印的数据
- * @retval      无
- */
 uint8_t lora_uart_printf(const char *fmt, ...)
 {
     va_list ap;
@@ -47,11 +42,6 @@ uint8_t lora_uart_printf(const char *fmt, ...)
     return LORA_PRINTF_OK;
 }
 
-/**
- * @brief       LoRa UART重新开始接收数据
- * @param       无
- * @retval      无
- */
 void lora_uart_rx_restart(void)
 {
     __disable_irq();
@@ -64,12 +54,6 @@ void lora_uart_rx_restart(void)
     __enable_irq();
 }
 
-/**
- * @brief       获取LoRa UART接收到的一帧数据
- * @param       无
- * @retval      NULL: 未接收到一帧数据
- *              其他: 接收到的一帧数据
- */
 uint8_t *lora_uart_rx_get_frame(void)
 {
     if (g_uart_rx_frame.finsh == 1U)
@@ -83,12 +67,6 @@ uint8_t *lora_uart_rx_get_frame(void)
     }
 }
 
-/**
- * @brief       获取LoRa UART接收到的一帧数据的长度
- * @param       无
- * @retval      0   : 未接收到一帧数据
- *              其他: 接收到的一帧数据的长度
- */
 uint16_t lora_uart_rx_get_frame_len(void)
 {
     if (g_uart_rx_frame.finsh == 1U)
@@ -102,9 +80,7 @@ uint16_t lora_uart_rx_get_frame_len(void)
 }
 
 /**
- * @brief       LoRa Timer MSP初始化
- * @param       无
- * @retval      无
+ * @brief  初始化 LoRa 断帧定时器底层时钟与 NVIC 中断优先级
  */
 static void lora_timer_msp_init(void)
 {
@@ -121,9 +97,7 @@ static void lora_timer_msp_init(void)
 }
 
 /**
- * @brief       LoRa Timer初始化MSP回调函数
- * @param       htim: Timer句柄指针
- * @retval      无
+ * @brief  配置 LoRa 断帧超时定时器时基（10 ms 断帧超时）并使能更新中断
  */
 void lora_timer_init(void)
 {
@@ -143,11 +117,6 @@ void lora_timer_init(void)
     TIM_ITConfig(g_tim_handle, TIM_IT_Update, ENABLE);
 }
 
-/**
- * @brief       LoRa UART初始化
- * @param       baudrate: UART通讯波特率
- * @retval      无
- */
 void lora_uart_init(uint32_t baudrate)
 {
     GPIO_InitTypeDef gpio;
@@ -200,9 +169,7 @@ void lora_uart_init(uint32_t baudrate)
 }
 
 /**
- * @brief       LoRa UART中断回调函数
- * @param       无
- * @retval      无
+ * @brief  LoRa 串口中断服务函数（处理 RXNE 并在 ORE/NE/FE/PE 硬件错误时作废受损帧）
  */
 void LORA_UART_IRQHandler(void)
 {
@@ -257,9 +224,7 @@ void LORA_UART_IRQHandler(void)
 }
 
 /**
- * @brief       LoRa Timer中断回调函数
- * @param       无
- * @retval      无
+ * @brief  LoRa 断帧超时定时器中断服务函数（10 ms 无新字节时标记一帧接收完成）
  */
 void LORA_TIM_IRQHandler(void)
 {

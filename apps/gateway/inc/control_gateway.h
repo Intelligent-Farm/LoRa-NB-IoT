@@ -10,20 +10,16 @@
 #include "transmission_types.h"
 
 /**
- * @brief   登记一条来自 LoRa 的远端控制执行回执 ACK，待网关通过 NB-IoT 发布至云端
- * @param   ack : 待上报的控制执行回执指针
- * @retval  无
+ * @brief  登记一条来自 LoRa 的远端控制执行回执 ACK，待网关通过 NB-IoT 发布至云端
+ * @param[in] ack 待上报的控制执行回执结构体指针
  */
 void control_gateway_enqueue_ack(const control_ack_t *ack);
 
 /**
- * @brief   网关双向控制轮询：
- *          1) 接收云端 MQTT 下行控制并通过 LoRa 转发（LoRa 忙时缓存重试）；
- *          2) 将队列中来自 LoRa 的控制执行 ACK 通过 NB-IoT 发布到 farm/control/ack。
- * @param   无
- * @retval  TRANS_OK    : 处理成功或暂无待转发任务
- *          TRANS_BUSY  : 模块正忙，已缓存待下次轮询重试
- *          TRANS_ERROR : 指令解析/类型校验或收发失败
+ * @brief  执行网关双向控制轮询（MQTT 下行控制转发 LoRa + 队列中 ACK 上报云端）
+ * @retval TRANS_OK    处理成功或暂无待转发任务
+ * @retval TRANS_BUSY  底层模块正忙，已缓存待下次轮询重试
+ * @retval TRANS_ERROR 指令解析、设备校验或收发失败
  */
 uint8_t control_gateway_poll(void);
 

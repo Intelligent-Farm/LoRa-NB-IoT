@@ -17,6 +17,10 @@
 #error "main_gateway.c must only be compiled for the gateway (DEVICE_GATEWAY) target"
 #endif
 
+/**
+ * @brief  网关端（DEVICE_GATEWAY）主程序入口
+ * @return 永不返回（嵌入式常驻主循环）
+ */
 int main(void)
 {
     sensor_data_t display_data = {0};

@@ -10,9 +10,6 @@ static actuator_display_page_t s_last_page = ACTUATOR_PAGE_LINK;
 static actuator_display_page_t s_current_page = ACTUATOR_PAGE_STATE;
 static uint8_t s_first_call = 1U;
 
-/**
- * @brief   刷新执行器节点 OLED 多页面显示
- */
 void display_actuator_update(const actuator_display_status_t *status, uint8_t key_value)
 {
     uint8_t key_switched = 0U;

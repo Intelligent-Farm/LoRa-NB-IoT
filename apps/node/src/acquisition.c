@@ -13,6 +13,12 @@ static uint8_t s_health_mask = 0U;
 
 /* ==================== 内部辅助：单路读取与重试封装 ==================== */
 
+/**
+ * @brief  带重试与 I2C1 自动恢复的 BH1750 光照读取
+ * @param[out] lux 光照强度输出指针（单位：lux）
+ * @retval 1 读取成功
+ * @retval 0 重试耗尽仍失败
+ */
 static uint8_t poll_bh1750_with_retry(float *lux)
 {
     uint8_t attempt;
@@ -34,6 +40,13 @@ static uint8_t poll_bh1750_with_retry(float *lux)
     return 0U;
 }
 
+/**
+ * @brief  带重试与 I2C2 自动恢复的 SHT30 空气温湿度读取
+ * @param[out] temp 空气温度输出指针（单位：摄氏度）
+ * @param[out] humi 空气湿度输出指针（单位：%RH）
+ * @retval 1 读取成功
+ * @retval 0 重试耗尽仍失败
+ */
 static uint8_t poll_sht30_with_retry(float *temp, float *humi)
 {
     uint8_t attempt;
@@ -55,6 +68,12 @@ static uint8_t poll_sht30_with_retry(float *temp, float *humi)
     return 0U;
 }
 
+/**
+ * @brief  带重试的 SH393 土壤湿度读取
+ * @param[out] percent 土壤湿度百分比输出指针（0.0 ~ 100.0 %）
+ * @retval 1 读取成功
+ * @retval 0 重试耗尽仍失败
+ */
 static uint8_t poll_sh393_with_retry(float *percent)
 {
     uint8_t attempt;
@@ -70,6 +89,12 @@ static uint8_t poll_sh393_with_retry(float *percent)
     return 0U;
 }
 
+/**
+ * @brief  带重试的 JW01 二氧化碳浓度读取
+ * @param[out] ppm CO2 浓度输出指针（单位：ppm）
+ * @retval 1 读取成功
+ * @retval 0 重试耗尽仍失败
+ */
 static uint8_t poll_jw01_with_retry(uint16_t *ppm)
 {
     uint8_t attempt;
@@ -85,6 +110,12 @@ static uint8_t poll_jw01_with_retry(uint16_t *ppm)
     return 0U;
 }
 
+/**
+ * @brief  带重试的 PH4052 土壤 pH 值读取
+ * @param[out] ph pH 值输出指针（0.00 ~ 14.00）
+ * @retval 1 读取成功
+ * @retval 0 重试耗尽仍失败
+ */
 static uint8_t poll_ph4052_with_retry(float *ph)
 {
     uint8_t attempt;
@@ -102,6 +133,12 @@ static uint8_t poll_ph4052_with_retry(float *ph)
 
 /* ==================== 启动时带显示的容错初始化流程 ==================== */
 
+/**
+ * @brief  单路传感器开机初始化模板（含 OLED 状态显示、喂狗及健康掩码更新）
+ * @param[in] name       传感器名称字符串（用于 OLED 显示）
+ * @param[in] init_func  对应传感器的初始化函数指针（返回 0 表示成功）
+ * @param[in] sensor_bit 该传感器对应的健康位掩码（ACQ_SENSOR_*）
+ */
 static void sensor_startup_common(const char *name, uint8_t (*init_func)(void), uint8_t sensor_bit)
 {
     uint8_t ret;

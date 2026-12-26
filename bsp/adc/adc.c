@@ -10,9 +10,10 @@ static uint8_t g_adc1_inited = 0;
 
 /**
  * @brief  将 ADC 通道号映射为 DMA 缓冲区列索引
- * @param  ADC_Channel : ADC 通道号（支持 ADC_Channel_0 / ADC_Channel_1）
- * @retval >=0         : 对应缓冲区列号
- * @retval -1          : 不支持的通道
+ * @param[in] ADC_Channel ADC 通道号（支持 ADC_Channel_0 / ADC_Channel_1）
+ * @retval 0  通道 0（PA0：PH4052）
+ * @retval 1  通道 1（PA1：SH393）
+ * @retval -1 不支持的通道
  */
 static int8_t adc1_channel_to_col(uint8_t ADC_Channel)
 {
@@ -23,12 +24,6 @@ static int8_t adc1_channel_to_col(uint8_t ADC_Channel)
     return -1;
 }
 
-/**
- * @brief  初始化 ADC1 + DMA1_Channel1 双通道连续扫描模式（带校准超时保护）
- * @param  ADCx       : ADC 外设（当前 DMA 方案固定支持 ADC1）
- * @retval ADC_EOK    : 初始化成功
- * @retval ADC_ERROR  : 参数错误或校准超时
- */
 uint8_t adcx_init(ADC_TypeDef *ADCx)
 {
     ADC_InitTypeDef adc;
@@ -114,15 +109,6 @@ uint8_t adcx_init(ADC_TypeDef *ADCx)
     return ADC_EOK;
 }
 
-/**
- * @brief  从 ADC1 DMA 缓冲区直接读取单次样本（非阻塞）
- * @param  ADCx           ADC 外设（固定 ADC1）
- * @param  ADC_Channel    通道号（ADC_Channel_0 / ADC_Channel_1）
- * @param  ADC_SampleTime 采样周期（初始化时已统一配置为 239.5，保留参数兼容）
- * @param  value          出参，存放 12 位转换结果
- * @retval ADC_EOK        成功
- * @retval ADC_ERROR      参数错误或未初始化
- */
 uint8_t adcx_get_value(ADC_TypeDef *ADCx, uint8_t ADC_Channel, uint8_t ADC_SampleTime, uint16_t *value)
 {
     int8_t col = adc1_channel_to_col(ADC_Channel);
@@ -135,17 +121,6 @@ uint8_t adcx_get_value(ADC_TypeDef *ADCx, uint8_t ADC_Channel, uint8_t ADC_Sampl
     return ADC_EOK;
 }
 
-/**
- * @brief  从 ADC1 DMA 环形缓冲区读取 n 个样本并执行去极值平均滤波（非阻塞）
- * @note   滤波逻辑会自动剔除排序后的一个最大值和一个最小值，再对剩余的 (n-2) 个样本取平均
- * @param  ADCx           ADC 外设（固定 ADC1）
- * @param  ADC_Channel    通道号（ADC_Channel_0 / ADC_Channel_1）
- * @param  ADC_SampleTime 采样周期（初始化时已统一配置为 239.5，保留参数兼容）
- * @param  n              采样次数，有效范围为 4 ~ 16 次
- * @param  value          出参，存放 12 位滤波后的转换结果
- * @retval ADC_EOK        成功
- * @retval ADC_ERROR      参数越界、未初始化或空指针
- */
 uint8_t adcx_get_value_filter(ADC_TypeDef *ADCx, uint8_t ADC_Channel, uint8_t ADC_SampleTime, uint8_t n, uint16_t *value)
 {
     uint16_t buf[ADC1_DMA_SAMPLE_NUM];

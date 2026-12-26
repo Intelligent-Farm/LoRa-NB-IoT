@@ -8,9 +8,6 @@ static uint8_t s_force_refresh = 0U;
 static uint8_t s_error_active = 0U;
 static uint32_t s_error_since_ms = 0U;
 
-/**
- * @brief   清空 OLED 显存并设置默认白色画笔与透明画刷
- */
 void display_init(void)
 {
     oled_clear(&oled);
@@ -18,10 +15,6 @@ void display_init(void)
     oled_set_brush(&oled, PEN_COLOR_TRANSPARENT);
 }
 
-/**
- * @brief   显示错误横幅并启动定时驻留（期满后自动恢复正常页面）
- * @param   msg : 错误提示文本
- */
 void display_error(const char *msg)
 {
     display_init();
@@ -32,9 +25,6 @@ void display_error(const char *msg)
     s_error_since_ms = get_ms();
 }
 
-/**
- * @brief   清屏并清除错误驻留状态，同时请求下次强制重绘
- */
 void display_clear(void)
 {
     oled_clear(&oled);
@@ -42,21 +32,12 @@ void display_clear(void)
     s_force_refresh = 1U;
 }
 
-/**
- * @brief   请求下次刷新时强制重绘当前页面
- */
 void display_force_refresh(void)
 {
     s_error_active = 0U;
     s_force_refresh = 1U;
 }
 
-/**
- * @brief   检查错误横幅是否仍处于驻留期
- * @param   dismiss : 非 0 时立即退出错误驻留（例如用户按下切页键）
- * @retval  1 : 仍在驻留期，调用方应跳过本次常规刷新
- *          0 : 未在驻留期（或刚到期），可继续常规刷新
- */
 uint8_t display_error_is_holding(uint8_t dismiss)
 {
     if (dismiss != 0U)
@@ -78,10 +59,6 @@ uint8_t display_error_is_holding(uint8_t dismiss)
     return 0U;
 }
 
-/**
- * @brief   取出并清零强制刷新标志
- * @retval  1 : 需要强制刷新；0 : 无需强制刷新
- */
 uint8_t display_take_force_refresh(void)
 {
     uint8_t pending = s_force_refresh;
@@ -89,11 +66,6 @@ uint8_t display_take_force_refresh(void)
     return pending;
 }
 
-/**
- * @brief   清屏并绘制统一页面标题栏与分隔线
- * @param   title_x : 标题起始 X 坐标
- * @param   title   : 标题字符串
- */
 void display_draw_header(int16_t title_x, const char *title)
 {
     display_init();
@@ -103,10 +75,6 @@ void display_draw_header(int16_t title_x, const char *title)
     oled_draw_string(&oled, "==================");
 }
 
-/**
- * @brief   渲染环境数据页（温度 / 光照 / 空气湿度）
- * @param   data : 传感器数据指针（可为 NULL）
- */
 void display_draw_env_page(const sensor_data_t *data)
 {
     display_draw_header(20, "Ambient   [1/3]");
@@ -130,10 +98,6 @@ void display_draw_env_page(const sensor_data_t *data)
     }
 }
 
-/**
- * @brief   渲染土壤与气体页（pH / CO2 / 土壤湿度）
- * @param   data : 传感器数据指针（可为 NULL）
- */
 void display_draw_soil_page(const sensor_data_t *data)
 {
     display_draw_header(12, "Subsurface [2/3]");
@@ -157,9 +121,6 @@ void display_draw_soil_page(const sensor_data_t *data)
     }
 }
 
-/**
- * @brief   判断环境页数据相对上次是否超过刷新阈值
- */
 uint8_t display_env_data_changed(const sensor_data_t *cur, const sensor_data_t *prev)
 {
     if (cur == NULL || prev == NULL)
@@ -173,9 +134,6 @@ uint8_t display_env_data_changed(const sensor_data_t *cur, const sensor_data_t *
                : 0U;
 }
 
-/**
- * @brief   判断土壤与气体页数据相对上次是否超过刷新阈值
- */
 uint8_t display_soil_data_changed(const sensor_data_t *cur, const sensor_data_t *prev)
 {
     if (cur == NULL || prev == NULL)

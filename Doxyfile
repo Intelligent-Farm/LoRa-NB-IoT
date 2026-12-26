@@ -1,0 +1,66 @@
+# Doxyfile — 智农云枢 STM32 下位机固件（LoRa-NB-IoT）API 文档配置
+DOXYFILE_ENCODING      = UTF-8
+PROJECT_NAME           = "智农云枢 STM32 下位机固件"
+PROJECT_NUMBER         = "v2.0 (5-Layer)"
+PROJECT_BRIEF          = "基于 STM32F103C8T6 的 LoRa + NB-IoT 智慧农业监测与控制固件"
+OUTPUT_DIRECTORY       = docs/doxygen
+OUTPUT_LANGUAGE        = Chinese
+
+# 针对嵌入式 C 工程优化
+OPTIMIZE_OUTPUT_FOR_C  = YES
+MARKDOWN_SUPPORT       = YES
+USE_MDFILE_AS_MAINPAGE = README.md
+BUILTIN_STL_SUPPORT    = NO
+
+# 扫描全部自研 4 层源码、README 与注释规范（排除第三方库与字库点阵表）
+INPUT                  = README.md 注释风格规范.md bsp drivers services apps
+INPUT_ENCODING         = UTF-8
+FILE_PATTERNS          = *.c *.h *.md
+RECURSIVE              = YES
+EXCLUDE                = drivers/hmi/oled/oled_default_font.h
+
+# 提取完整符号与静态内部实现，生成源码交叉引用
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+EXTRACT_LOCAL_CLASSES  = YES
+HIDE_UNDOC_MEMBERS     = NO
+HIDE_UNDOC_CLASSES     = NO
+SHOW_INCLUDE_FILES     = YES
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+
+# 预处理（让宏映射与条件编译可被正常解析）
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = NO
+PREDEFINED             = DEVICE_NODE DEVICE_GATEWAY DEVICE_ACTUATOR __weak= __IO=volatile
+
+# HTML 输出样式（带左侧目录树 + 站内搜索）
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_TREEVIEW      = YES
+DISABLE_INDEX          = NO
+FULL_SIDEBAR           = NO
+HTML_COLORSTYLE        = LIGHT
+SEARCHENGINE           = YES
+GENERATE_LATEX         = NO
+
+# Graphviz 调用图与头文件依赖图（留空以跨平台自动从 PATH 查找 dot）
+HAVE_DOT               = YES
+DOT_PATH               =
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = YES
+CALL_GRAPH             = YES
+CALLER_GRAPH           = YES
+INCLUDE_GRAPH          = YES
+INCLUDED_BY_GRAPH      = YES
+DIRECTORY_GRAPH        = YES
+DOT_GRAPH_MAX_NODES    = 80
+
+# 仅输出关键告警
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = NO

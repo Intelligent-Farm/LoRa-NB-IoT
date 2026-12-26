@@ -5,11 +5,6 @@
 #include "jw01.h"
 #include "iwdg.h"
 
-/**
- * @brief  JW01 传感器初始化与首帧握手自检
- * @retval JW01_EOK         成功
- *         JW01_ERR_TIMEOUT 超时未收到有效帧
- */
 uint8_t jw01_init(void)
 {
     uint16_t dummy_ppm;
@@ -33,13 +28,6 @@ uint8_t jw01_init(void)
     return JW01_ERR_TIMEOUT;
 }
 
-/**
- * @brief  非阻塞读取后台中断缓存的最新二氧化碳浓度
- * @param  ppm: 输出浓度值 (ppm)
- * @retval JW01_EOK         成功
- *         JW01_ERR_INVALID 空指针
- *         JW01_ERR_TIMEOUT 尚未收到有效帧或超过 JW01_DATA_TIMEOUT_MS 未更新
- */
 uint8_t jw01_measure(uint16_t *ppm)
 {
     uint16_t latest_ppm;

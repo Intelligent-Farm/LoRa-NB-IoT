@@ -18,9 +18,7 @@ static volatile uint8_t ks_evt_head = 0;
 static volatile uint8_t ks_evt_tail = 0;
 
 /**
- * @brief       按键初始化函数
- * @param       无
- * @retval      无
+ * @brief  初始化 KEY0/KEY1 对应 GPIO 为下拉输入
  */
 static void key_hw_init(void)
 {
@@ -48,11 +46,6 @@ void key_init(void)
     ks_inited = 1;
 }
 
-/**
- * @brief   1ms 定时中断入口：持续采样按键并将有效事件锁存入队列
- * @param   now_ms : 当前系统毫秒计数
- * @retval  无
- */
 void key_tick_1ms(uint32_t now_ms)
 {
     uint8_t key_val;
@@ -72,10 +65,6 @@ void key_tick_1ms(uint32_t now_ms)
     }
 }
 
-/**
- * @brief   从中断锁存队列中取出一个按键事件（主循环调用）
- * @retval  有效键值（KEY0_PRES / KEY1_PRES），无事件返回 0
- */
 uint8_t key_pop_event(void)
 {
     uint8_t val;
@@ -88,11 +77,6 @@ uint8_t key_pop_event(void)
     return val;
 }
 
-/**
- * @brief   非阻塞按键扫描，无任何 delay，需传入系统毫秒时间
- * @param   now_ms : 当前系统运行毫秒数（如 get_ms() 返回值）
- * @retval  返回有效键值（按一次返回一次），无按键返回 0
- */
 uint8_t key_scan_noblock(uint32_t now_ms)
 {
     uint8_t raw = 0;

@@ -55,15 +55,6 @@ uint8_t transmission_lora_send(const sensor_data_t *data)
     return ret_lora;
 }
 
-/**
- * @brief   网关侧统一接收 LoRa 上行帧（自动区分传感器数据帧与控制执行 ACK 回执帧）
- * @param   out_data : 输出传感器数据（可为 NULL）
- * @param   out_ack  : 输出控制执行回执（可为 NULL）
- * @retval  TRANS_RECV_OK          : 收到有效传感器数据帧
- *          TRANS_RECV_ACK         : 收到有效控制执行回执 ACK 帧
- *          TRANS_RECV_NO_DATA     : 无新帧或已过滤杂波
- *          TRANS_RECV_PARSE_ERROR : 收到 '{' 起始帧但无法解析
- */
 uint8_t transmission_lora_receive_uplink(sensor_data_t *out_data, control_ack_t *out_ack)
 {
     uint8_t *frame;
@@ -213,6 +204,13 @@ uint8_t transmission_lora_send_control_ack(const control_ack_t *ack)
     return (status == LORA_PRINTF_ERR_TRUNCATED) ? TRANS_TRUNCATED : TRANS_ERROR;
 }
 
+/**
+ * @brief  执行 LoRa 开机启动界面提示、硬件握手与射频参数批量下发
+ * @param[in] baudrate LoRa 串口通信波特率
+ * @retval LORA_EOK    启动与配置成功
+ * @retval LORA_ERROR  握手或配置失败
+ * @retval LORA_EINVAL 射频配置参数非法
+ */
 static uint8_t lora_startup(uint32_t baudrate)
 {
     uint8_t ret;

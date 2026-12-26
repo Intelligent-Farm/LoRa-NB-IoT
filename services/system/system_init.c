@@ -13,11 +13,6 @@
 #include "stm32f10x.h"
 #include "sys.h"
 
-/**
- * @brief   初始化 MCU 时钟、SysTick、独立看门狗与共用人机交互外设（OLED/LED/蜂鸣器/按键）
- * @param   无
- * @retval  无
- */
 void system_common_init(void)
 {
     /* 系统初始化 */

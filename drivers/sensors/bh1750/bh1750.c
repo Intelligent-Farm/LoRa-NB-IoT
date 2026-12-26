@@ -7,6 +7,10 @@
 static BH1750_Mode_t g_bh1750_mode = BH1750_MODE_CONT_H_RES;
 
 /* ==================== 硬件初始化（ADDR 引脚） ==================== */
+
+/**
+ * @brief  初始化 BH1750 ADDR 引脚为推挽输出并设置地址电平
+ */
 static void bh1750_hw_init(void)
 {
     GPIO_InitTypeDef gpio;
@@ -23,16 +27,35 @@ static void bh1750_hw_init(void)
 }
 
 /* ==================== 内部辅助函数 ==================== */
+
+/**
+ * @brief  通过底层 I2C 发送单字节 BH1750 控制命令
+ * @param[in] cmd 命令字节
+ * @retval BH1750_EOK   发送成功
+ * @retval BH1750_ERROR 通信失败
+ */
 static uint8_t bh1750_send_cmd(uint8_t cmd)
 {
     return bh1750_i2c_write_cmd(cmd);
 }
 
+/**
+ * @brief  通过底层 I2C 读取 16 位原始光照采样值
+ * @param[out] raw 原始采样值输出指针
+ * @retval BH1750_EOK   读取成功
+ * @retval BH1750_ERROR 通信失败
+ */
 static uint8_t bh1750_read_raw(uint16_t *raw)
 {
     return bh1750_i2c_read_raw(raw);
 }
 
+/**
+ * @brief  将 16 位原始光照采样值换算为照度（lux）
+ * @param[in] raw  16 位原始采样值
+ * @param[in] mode 当前测量模式
+ * @return 换算后的光照强度（单位：lux）
+ */
 static float bh1750_raw_to_lux(uint16_t raw, BH1750_Mode_t mode)
 {
     float lux = raw / 1.2f;
@@ -43,6 +66,11 @@ static float bh1750_raw_to_lux(uint16_t raw, BH1750_Mode_t mode)
     return lux;
 }
 
+/**
+ * @brief  获取指定测量模式所需的最大转换等待时间
+ * @param[in] mode 测量模式枚举
+ * @return 测量等待时长（单位：毫秒）；未知模式返回 0
+ */
 static uint16_t bh1750_get_meas_time(BH1750_Mode_t mode)
 {
     switch (mode)
@@ -60,6 +88,11 @@ static uint16_t bh1750_get_meas_time(BH1750_Mode_t mode)
     }
 }
 
+/**
+ * @brief  将测量模式枚举映射为 BH1750 硬件命令字节
+ * @param[in] mode 测量模式枚举
+ * @return 对应的命令字节；无效模式返回 0
+ */
 static uint8_t bh1750_mode_to_cmd(BH1750_Mode_t mode)
 {
     switch (mode)
@@ -83,11 +116,6 @@ static uint8_t bh1750_mode_to_cmd(BH1750_Mode_t mode)
 
 /* ==================== 用户 API ==================== */
 
-/**
- * @brief       初始化 BH1750 光照传感器
- * @param       无
- * @retval      BH1750_EOK: 成功，其他: 失败
- */
 uint8_t bh1750_init(void)
 {
     uint8_t ret;
@@ -119,41 +147,21 @@ uint8_t bh1750_init(void)
     return BH1750_EOK;
 }
 
-/**
- * @brief       打开 BH1750 电源
- * @param       无
- * @retval      BH1750_EOK: 成功，其他: 失败
- */
 uint8_t bh1750_power_on(void)
 {
     return bh1750_send_cmd(BH1750_CMD_POWER_ON);
 }
 
-/**
- * @brief       关闭 BH1750 电源（进入低功耗模式）
- * @param       无
- * @retval      BH1750_EOK: 成功，其他: 失败
- */
 uint8_t bh1750_power_down(void)
 {
     return bh1750_send_cmd(BH1750_CMD_POWER_DOWN);
 }
 
-/**
- * @brief       复位 BH1750 传感器
- * @param       无
- * @retval      BH1750_EOK: 成功，其他: 失败
- */
 uint8_t bh1750_reset(void)
 {
     return bh1750_send_cmd(BH1750_CMD_RESET);
 }
 
-/**
- * @brief       设置 BH1750 测量模式
- * @param       mode: 测量模式
- * @retval      BH1750_EOK: 成功，BH1750_EINVAL: 无效模式，BH1750_ERROR: 通信失败
- */
 uint8_t bh1750_set_mode(BH1750_Mode_t mode)
 {
     uint8_t cmd = bh1750_mode_to_cmd(mode);
@@ -171,11 +179,6 @@ uint8_t bh1750_set_mode(BH1750_Mode_t mode)
     return BH1750_EOK;
 }
 
-/**
- * @brief       读取光照强度（lux）
- * @param       lux: 输出光照强度值（lux）
- * @retval      BH1750_EOK: 成功，其他: 失败
- */
 uint8_t bh1750_read_lux(float *lux)
 {
     uint16_t raw;
@@ -201,11 +204,6 @@ uint8_t bh1750_read_lux(float *lux)
     return BH1750_EOK;
 }
 
-/**
- * @brief       读取光照强度（优先复用连续高分辨率模式，避免每次阻塞 180ms）
- * @param       lux: 输出光照强度值（lux）
- * @retval      BH1750_EOK: 成功，其他: 失败
- */
 uint8_t bh1750_measure(float *lux)
 {
     if (g_bh1750_mode != BH1750_MODE_CONT_H_RES)

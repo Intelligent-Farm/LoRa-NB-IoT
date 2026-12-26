@@ -13,11 +13,12 @@
 /* ==================== 内部辅助函数 ==================== */
 
 /**
- * @brief   安全格式化 AT 指令到缓冲区
- * @param   buf  - 输出缓冲区
- * @param   size - 缓冲区大小（含 '\0'）
- * @param   fmt  - 格式字符串
- * @retval  >= 0 : 写入字符数；-1 : 参数非法或缓冲区不足
+ * @brief  安全格式化 AT 指令到输出缓冲区
+ * @param[out] buf  输出缓冲区
+ * @param[in]  size 缓冲区总容量（含末尾 `\0`）
+ * @param[in]  fmt  printf 风格格式字符串
+ * @param[in]  ...  可变参数列表
+ * @return 写入的字符数（`>= 0`）；参数非法或缓冲区不足时返回 -1
  */
 static int nbiot_proto_format(char *buf, size_t size, const char *fmt, ...)
 {
@@ -43,7 +44,11 @@ static int nbiot_proto_format(char *buf, size_t size, const char *fmt, ...)
 }
 
 /**
- * @brief   检查字符串是否不含 CR/LF（可选禁止双引号，防止破坏 AT 引号定界）
+ * @brief  检查字符串是否不含 `\r`/`\n`（可选禁止双引号，防止破坏 AT 引号定界）
+ * @param[in] s            待检查字符串指针
+ * @param[in] forbid_quote 非 0 时同时禁止出现双引号 `"`
+ * @retval 1 字符串安全合法
+ * @retval 0 字符串为空或包含非法字符
  */
 static int nbiot_is_safe_at_str(const char *s, int forbid_quote)
 {
@@ -64,7 +69,10 @@ static int nbiot_is_safe_at_str(const char *s, int forbid_quote)
 }
 
 /**
- * @brief   检查字符串是否为合法非空偶数长度十六进制串
+ * @brief  检查字符串是否为合法的非空偶数长度十六进制串
+ * @param[in] s 待检查字符串指针
+ * @retval 1 合法十六进制串
+ * @retval 0 非法、为空或长度为奇数
  */
 static int nbiot_is_valid_hex_str(const char *s)
 {
@@ -92,8 +100,12 @@ static int nbiot_is_valid_hex_str(const char *s)
 }
 
 /**
- * @brief   逐行切分帧并裁剪每行首尾空格/制表符
- * @retval  1 - 成功提取一行；0 - 已到达帧尾
+ * @brief  逐行切分帧并裁剪每行首尾空格与制表符
+ * @param[in,out] cursor    帧扫描游标指针（函数返回时推进至本行末尾）
+ * @param[out]    out_start 裁剪后有效行起始指针输出
+ * @param[out]    out_len   裁剪后有效行长度输出
+ * @retval 1 成功提取一行
+ * @retval 0 已到达帧尾或游标为空
  */
 static int nbiot_next_trimmed_line(const char **cursor, const char **out_start, size_t *out_len)
 {
@@ -139,7 +151,11 @@ static int nbiot_next_trimmed_line(const char **cursor, const char **out_start, 
 }
 
 /**
- * @brief   判断行是否为异步 MQTT URC（避免在 URC 负载中误匹配 AT 应答）
+ * @brief  判断指定行是否为异步 MQTT URC（避免在 URC 负载中误匹配 AT 应答）
+ * @param[in] line 行起始指针
+ * @param[in] len  行有效长度
+ * @retval 1 为 `+ECMTRECV:` 或 `+ECMTSTAT:` 推送行
+ * @retval 0 非 MQTT URC 行
  */
 static int nbiot_is_mqtt_urc_line(const char *line, size_t len)
 {
@@ -148,7 +164,13 @@ static int nbiot_is_mqtt_urc_line(const char *line, size_t len)
 }
 
 /**
- * @brief   在指定长度内搜索子串（不跨行越界）
+ * @brief  在定长内存片段内搜索指定子串（防止跨行越界）
+ * @param[in] haystack     被搜索缓冲区起始指针
+ * @param[in] haystack_len 被搜索缓冲区字节长度
+ * @param[in] needle       目标子串指针
+ * @param[in] needle_len   目标子串字节长度
+ * @retval 1 包含目标子串
+ * @retval 0 未找到或长度非法
  */
 static int nbiot_mem_contains(const char *haystack, size_t haystack_len,
                               const char *needle, size_t needle_len)
@@ -171,9 +193,14 @@ static int nbiot_mem_contains(const char *haystack, size_t haystack_len,
 }
 
 /**
- * @brief   从帧游标处查找下一条以 prefix 开头的独立行，并安全拷贝到单行缓冲区
- * @note    拷贝到单行 '\0' 结尾缓冲区可保证 sscanf 不会跨 \r\n 越界读取下一行
- * @retval  1 - 找到匹配行；0 - 无更多匹配行
+ * @brief  从帧游标处查找下一条以 prefix 开头的独立行并拷贝至单行缓冲区
+ * @param[in,out] cursor   帧扫描游标指针
+ * @param[in]     prefix   目标行前缀字符串
+ * @param[out]    line_buf 单行输出缓冲区（以 `\0` 结尾）
+ * @param[in]     buf_size 单行输出缓冲区容量（字节）
+ * @retval 1 找到匹配行并拷贝完成
+ * @retval 0 无更多匹配行
+ * @note   拷贝到单行 `\0` 结尾缓冲区可保证 sscanf 不会跨 `\r\n` 越界读取下一行
  */
 static int nbiot_next_prefixed_line(const char **cursor, const char *prefix,
                                     char *line_buf, size_t buf_size)
@@ -199,7 +226,10 @@ static int nbiot_next_prefixed_line(const char **cursor, const char *prefix,
 }
 
 /**
- * @brief   判断公历年份是否为闰年
+ * @brief  判断公历年份是否为闰年
+ * @param[in] year 四位公历年份
+ * @retval 1 闰年
+ * @retval 0 平年
  */
 static int nbiot_is_leap_year(uint16_t year)
 {
@@ -207,7 +237,10 @@ static int nbiot_is_leap_year(uint16_t year)
 }
 
 /**
- * @brief   获取指定年月的天数
+ * @brief  获取指定公历年月的总天数
+ * @param[in] year  四位公历年份
+ * @param[in] month 月份（1 ~ 12）
+ * @return 该月天数（28 ~ 31）；月份越界时返回 0
  */
 static uint8_t nbiot_days_in_month(uint16_t year, uint8_t month)
 {
@@ -226,7 +259,10 @@ static uint8_t nbiot_days_in_month(uint16_t year, uint8_t month)
 }
 
 /**
- * @brief   校验日期时间结构体各字段合法性
+ * @brief  校验日期时间结构体各字段是否合法
+ * @param[in] dt 日期时间结构体指针
+ * @retval 1 日期时间合法
+ * @retval 0 指针为空或存在越界字段
  */
 static int nbiot_validate_datetime(const nbiot_datetime_t *dt)
 {
@@ -632,6 +668,13 @@ int nbiot_proto_datetime_to_unix(const nbiot_datetime_t *dt, uint32_t *out_times
     return 1;
 }
 
+/**
+ * @brief  解析单行 `+ECMTOPEN` 响应记录
+ * @param[in]  line    单行响应字符串
+ * @param[out] out_res 打开结果结构体输出指针
+ * @retval 1 解析成功
+ * @retval 0 格式不匹配
+ */
 static int nbiot_parse_mqtt_open_line(const char *line, nbiot_mqtt_open_res_t *out_res)
 {
     int id;
@@ -690,6 +733,13 @@ int nbiot_proto_find_mqtt_open(const char *frame, uint8_t socket_id,
     return 0;
 }
 
+/**
+ * @brief  解析单行 `+ECMTCONN` 响应记录
+ * @param[in]  line    单行响应字符串
+ * @param[out] out_res 连接结果结构体输出指针
+ * @retval 1 解析成功
+ * @retval 0 格式不匹配
+ */
 static int nbiot_parse_mqtt_connect_line(const char *line, nbiot_mqtt_conn_res_t *out_res)
 {
     int id;
@@ -753,6 +803,13 @@ int nbiot_proto_find_mqtt_connect(const char *frame, uint8_t socket_id,
     return 0;
 }
 
+/**
+ * @brief  解析单行 `+ECMTSUB` 响应记录
+ * @param[in]  line    单行响应字符串
+ * @param[out] out_res 订阅结果结构体输出指针
+ * @retval 1 解析成功
+ * @retval 0 格式不匹配
+ */
 static int nbiot_parse_mqtt_subscribe_line(const char *line, nbiot_mqtt_sub_res_t *out_res)
 {
     int id;
@@ -820,6 +877,13 @@ int nbiot_proto_find_mqtt_subscribe(const char *frame, uint8_t socket_id, uint16
     return 0;
 }
 
+/**
+ * @brief  解析单行 `+ECMTPUB` 响应记录
+ * @param[in]  line    单行响应字符串
+ * @param[out] out_res 发布结果结构体输出指针
+ * @retval 1 解析成功
+ * @retval 0 格式不匹配
+ */
 static int nbiot_parse_mqtt_publish_line(const char *line, nbiot_mqtt_pub_res_t *out_res)
 {
     int id;

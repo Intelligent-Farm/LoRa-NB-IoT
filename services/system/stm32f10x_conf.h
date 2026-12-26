@@ -1,21 +1,6 @@
 /**
- ******************************************************************************
- * @file    Project/STM32F10x_StdPeriph_Template/stm32f10x_conf.h
- * @author  MCD Application Team
- * @version V3.6.0
- * @date    20-September-2021
- * @brief   Library configuration file.
- ******************************************************************************
- * @attention
- *
- * Copyright (c) 2011 STMicroelectronics.
- * All rights reserved.
- *
- * This software is licensed under terms that can be found in the LICENSE file
- * in the root directory of this software component.
- * If no LICENSE file comes with this software, it is provided AS-IS.
- *
- ******************************************************************************
+ * @file    stm32f10x_conf.h
+ * @brief   STM32F10x 标准外设库组件包含配置与参数断言宏定义
  */
 
 /* Define to prevent recursive inclusion -------------------------------------*/
@@ -106,14 +91,16 @@
 #ifdef USE_FULL_ASSERT
 
 /**
- * @brief  The assert_param macro is used for function's parameters check.
- * @param  expr: If expr is false, it calls assert_failed function which reports
- *         the name of the source file and the source line number of the call
- *         that failed. If expr is true, it returns no value.
- * @retval None
+ * @brief  标准外设库运行期参数断言检查宏
+ * @param[in] expr 待检查条件表达式（为假时触发 assert_failed）
  */
 #define assert_param(expr) ((expr) ? (void)0 : assert_failed((uint8_t *)__FILE__, __LINE__))
 /* Exported functions ------------------------------------------------------- */
+/**
+ * @brief  参数断言失败处理回调
+ * @param[in] file 触发断言的源文件名指针
+ * @param[in] line 触发断言的行号
+ */
 void assert_failed(uint8_t *file, uint32_t line);
 #else
 #define assert_param(expr) ((void)0)

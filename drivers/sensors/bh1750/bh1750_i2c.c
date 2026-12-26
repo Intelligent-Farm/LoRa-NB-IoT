@@ -7,11 +7,6 @@
 static I2C_TypeDef *s_i2c_handle = BH1750_I2C_INTERFACE;
 static uint32_t s_clock_speed = 100000U;
 
-/**
- * @brief   初始化 BH1750 使用的 I2C1 硬件（若上电检测到 BUSY 自动先执行总线恢复）
- * @param   clock_speed : I2C 时钟速率（如 100000）
- * @retval  无
- */
 void bh1750_i2c_init(uint32_t clock_speed)
 {
     GPIO_InitTypeDef gpio;
@@ -53,11 +48,6 @@ void bh1750_i2c_init(uint32_t clock_speed)
     I2C_Cmd(s_i2c_handle, ENABLE);
 }
 
-/**
- * @brief   强制恢复 BH1750 I2C1 总线并重新初始化外设
- * @param   无
- * @retval  无
- */
 void bh1750_i2c_recover(void)
 {
     i2c_bus_recover(s_i2c_handle,
@@ -66,11 +56,6 @@ void bh1750_i2c_recover(void)
     bh1750_i2c_init(s_clock_speed);
 }
 
-/**
- * @brief   通过 I2C 发送单字节命令（超时/总线异常自动触发总线恢复）
- * @param   cmd : 命令字节
- * @retval  BH1750_EOK : 成功，BH1750_ERROR : 失败
- */
 int bh1750_i2c_write_cmd(uint8_t cmd)
 {
     int ret = i2c_send_bytes(s_i2c_handle, BH1750_SLAVE_ADDR, &cmd, 1U);
@@ -85,11 +70,6 @@ int bh1750_i2c_write_cmd(uint8_t cmd)
     return BH1750_EOK;
 }
 
-/**
- * @brief   通过 I2C 读取 2 字节原始光照数据（超时/总线异常自动触发总线恢复）
- * @param   raw : 输出 16 位原始值
- * @retval  BH1750_EOK : 成功，BH1750_ERROR : 失败
- */
 int bh1750_i2c_read_raw(uint16_t *raw)
 {
     uint8_t buf[2];
