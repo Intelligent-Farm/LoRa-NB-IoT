@@ -2,11 +2,12 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "cwd": "${workspaceRoot}",
+            "cwd": "${workspaceFolder}",
             "type": "cortex-debug",
             "request": "launch",
             "name": "node: OpenOCD",
             "servertype": "openocd",
+            "executable": "build/node/IntelligentFarm.axf",
             "runToEntryPoint": "main",
             "configFiles": [
                 ".eide/stlink-node.cfg",
@@ -21,11 +22,12 @@
             "svdFile": ".pack/Keil/STM32F1xx_DFP.2.2.0/SVD/STM32F103xx.svd"
         },
         {
-            "cwd": "${workspaceRoot}",
+            "cwd": "${workspaceFolder}",
             "type": "cortex-debug",
             "request": "launch",
             "name": "gateway: OpenOCD",
             "servertype": "openocd",
+            "executable": "build/gateway/IntelligentFarm.axf",
             "runToEntryPoint": "main",
             "configFiles": [
                 ".eide/stlink-gateway.cfg",
