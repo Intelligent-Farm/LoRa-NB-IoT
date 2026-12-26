@@ -14,6 +14,7 @@
 #define NBIOT_ATTACH_TIMEOUT_MS APP_NBIOT_ATTACH_TIMEOUT_MS
 #define NBIOT_RECONNECT_INTERVAL_MS APP_NBIOT_RECONNECT_INTERVAL_MS
 #define NBIOT_SEND_FAIL_THRESHOLD APP_NBIOT_SEND_FAIL_THRESHOLD
+#define NBIOT_AT_PROBE_TIMEOUT_MS 300U /**< 断线重连前单次快速 AT 探活超时（毫秒） */
 
 static uint8_t s_send_fail_count = 0;
 static uint8_t s_fast_reconn_fails = 0;
@@ -59,11 +60,23 @@ static uint8_t nbiot_map_publish_result(uint8_t nb_ret)
         {
             s_send_fail_count++;
         }
+        /* 若超时后快速 AT 探活也无响应，说明模块已断电/失联，立刻转入离线态避免后续帧继续阻塞 5s */
+        if (nbiot_at_probe(NBIOT_AT_PROBE_TIMEOUT_MS) != NBIOT_EOK ||
+            s_send_fail_count >= NBIOT_SEND_FAIL_THRESHOLD)
+        {
+            g_nb_mqtt_connected = 0U;
+            s_last_reconn_ms = get_ms();
+            s_reconn_attempted = 1U;
+        }
         return TRANS_BUSY;
     default:
         if (s_send_fail_count < NBIOT_SEND_FAIL_THRESHOLD)
         {
             s_send_fail_count++;
+        }
+        if (s_send_fail_count >= NBIOT_SEND_FAIL_THRESHOLD)
+        {
+            g_nb_mqtt_connected = 0U;
         }
         return TRANS_ERROR;
     }
@@ -100,8 +113,14 @@ uint8_t transmission_nbiot_maintain(void)
         return TRANS_BUSY;
     }
 
-    s_last_reconn_ms = now;
-    s_reconn_attempted = 1;
+    /* 先用 300ms 快速探活确认模块已上电有应答，避免模块断电时阻塞 20~50 秒导致丢弃 LoRa 离线帧 */
+    if (nbiot_at_probe(NBIOT_AT_PROBE_TIMEOUT_MS) != NBIOT_EOK)
+    {
+        g_nb_mqtt_connected = 0U;
+        s_last_reconn_ms = get_ms();
+        s_reconn_attempted = 1U;
+        return TRANS_ERROR;
+    }
 
     oled_clear(&oled);
     oled_set_pen(&oled, PEN_COLOR_WHITE, 1);
@@ -124,6 +143,10 @@ uint8_t transmission_nbiot_maintain(void)
         s_fast_reconn_fails = 0;
         ret = nbiot_startup(APP_NBIOT_UART_BAUDRATE);
     }
+
+    /* 在重连流程结束后再记冷却起点，保证每次失败之间留足完整冷却窗口供 LoRa 离线缓存 */
+    s_last_reconn_ms = get_ms();
+    s_reconn_attempted = 1U;
 
     oled_clear(&oled);
     oled_send_buffer(&oled);
@@ -203,16 +226,26 @@ nbiot_status_t transmission_nbiot_get_status(void)
     nbiot_status_t status;
     static int8_t cached_rssi = -1;
     static uint32_t last_csq_time = 0;
-    static uint8_t first_call = 1; // 新增：首次运行标志
+    static uint8_t first_call = 1;
     uint32_t now = get_ms();
 
     status.connected = g_nb_mqtt_connected;
+
+    /* 断网离线态下跳过阻塞式 AT+CSQ 轮询，保证 LoRa 接收与 W25Q64 落盘零阻塞 */
+    if (!g_nb_mqtt_connected)
+    {
+        cached_rssi = -1;
+        first_call = 1;
+        status.csq = -1;
+        return status;
+    }
+
     status.csq = cached_rssi;
 
-    /* 首次运行或超过节流间隔（app_config.h 配置）时查询一次 CSQ */
+    /* 首次在线或超过节流间隔（app_config.h 配置）时查询一次 CSQ */
     if (first_call || (now - last_csq_time >= APP_NBIOT_CSQ_QUERY_INTERVAL_MS))
     {
-        first_call = 0; // 触发后立刻清除标志
+        first_call = 0;
 
         nbiot_csq_t csq;
         if (nbiot_get_csq(&csq) == NBIOT_EOK)
@@ -240,6 +273,9 @@ static uint8_t nbiot_mqtt_reconnect_fast(void)
 {
     uint8_t ret;
 
+    /* 0. 模块若刚重新上电，关闭默认回显以确保后续响应解析干净 */
+    (void)nbiot_echo_config(NBIOT_DISABLE);
+
     /* 1. 尝试关闭残留 socket（即使已关闭也继续） */
     nbiot_mqtt_close(NBIOT_MQTT_SOCKET_ID);
     g_nb_mqtt_connected = 0;
@@ -250,6 +286,9 @@ static uint8_t nbiot_mqtt_reconnect_fast(void)
         ret = nbiot_wait_attached(15000U);
         if (ret != NBIOT_EOK)
             return ret;
+        iwdg_feed();
+        delay_ms(1000);
+        iwdg_feed();
     }
 
     /* 3. 重新建立 TCP/MQTT 会话并订阅控制主题 */

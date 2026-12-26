@@ -46,7 +46,10 @@ targets:
         - services/ui
         - services/system
         - apps/gateway/inc
+        - bsp/spi
         - drivers/comm/nbiot
+        - drivers/storage/w25q64
+        - services/storage
       libList: []
     excludeList:
       - apps/actuator
@@ -61,7 +64,6 @@ targets:
       - third_party/stm32f10x_stdperiph/src/stm32f10x_fsmc.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_rtc.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_sdio.c
-      - third_party/stm32f10x_stdperiph/src/stm32f10x_spi.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_wwdg.c
       - apps/node
       - drivers/sensors
@@ -248,11 +250,14 @@ targets:
       - third_party/stm32f10x_stdperiph/src/stm32f10x_fsmc.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_rtc.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_sdio.c
-      - third_party/stm32f10x_stdperiph/src/stm32f10x_spi.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_wwdg.c
       - apps/gateway
+      - bsp/spi
       - drivers/comm/nbiot
+      - drivers/storage
+      - services/storage
       - services/transport/nbiot_transmission.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_spi.c
     settings:
       debugger: cortex-debug
     toolchain: AC5

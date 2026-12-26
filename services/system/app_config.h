@@ -8,9 +8,16 @@
 
 /* ==================== 系统可靠性与硬件容错参数 ==================== */
 
-#define APP_IWDG_TIMEOUT_MS    12000U /* 独立看门狗超时时间：12 秒 */
-#define APP_I2C_TIMEOUT_MS     20U    /* 硬件 I2C 单步状态等待超时：20 毫秒 */
-#define APP_SENSOR_RETRY_COUNT 2U     /* 单路传感器偶发失败最大重试次数 */
+#define APP_IWDG_TIMEOUT_MS    12000U /**< 独立看门狗超时时间（毫秒） */
+#define APP_I2C_TIMEOUT_MS     20U    /**< 硬件 I2C 单步状态等待超时（毫秒） */
+#define APP_SPI_TIMEOUT_MS     20U    /**< 硬件 SPI 单字节收发等待超时（毫秒） */
+#define APP_SENSOR_RETRY_COUNT 2U     /**< 单路传感器偶发失败最大重试次数 */
+
+/* ==================== 网关 W25Q64 断网离线缓存参数 ==================== */
+
+#define APP_OFFLINE_CACHE_BASE_ADDR     0x000000UL /**< Flash 离线队列起始地址（4KB 对齐） */
+#define APP_OFFLINE_CACHE_SECTOR_COUNT  16U        /**< 离线队列占用扇区数（16 × 4KB = 64KB，最多缓存 1024 条） */
+#define APP_OFFLINE_FLUSH_INTERVAL_MS   1500U      /**< 复网后历史缓存节流补传间隔（毫秒） */
 
 /* ==================== 采集节点调度周期（毫秒） ==================== */
 

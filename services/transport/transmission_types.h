@@ -25,6 +25,9 @@ typedef struct {
     uint8_t lora_ready;      /**< LoRa 模块空闲可发送标志（1：就绪，0：忙） */
     uint8_t nbiot_connected; /**< NB-IoT MQTT 连接状态（1：已连接，0：未连接） */
     int8_t nbiot_rssi;       /**< NB-IoT 信号强度 CSQ 索引值（-1 表示无效） */
+    uint8_t flash_ready;     /**< 外部 W25Q64 离线缓存就绪标志（1：正常，0：未接入或故障） */
+    uint16_t cached_count;   /**< 外部 Flash 中待补传的离线记录条数 */
+    uint32_t flash_jedec_id; /**< 最近一次自检读到的 W25Q64 24 位 JEDEC ID（异常诊断用） */
 } comm_status_t;
 
 #endif // !SERVICES_TRANSMISSION_TYPES_H

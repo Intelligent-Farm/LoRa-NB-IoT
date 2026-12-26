@@ -159,6 +159,27 @@
     } while (0)
 #define BOARD_NBIOT_TIM_PRESCALER 7200U
 
+/* ==================== W25Q64 外部 Flash（硬件 SPI1：PA4 CS / PA5 SCK / PA6 MISO / PA7 MOSI） ==================== */
+
+#define BOARD_W25Q64_SPI_INTERFACE  SPI1
+#define BOARD_W25Q64_SPI_CLK_ENABLE()                          \
+    do {                                                       \
+        RCC_APB2PeriphClockCmd(RCC_APB2Periph_SPI1, ENABLE);   \
+    } while (0)
+
+#define BOARD_W25Q64_CS_GPIO_PORT   GPIOA
+#define BOARD_W25Q64_CS_GPIO_PIN    GPIO_Pin_4
+#define BOARD_W25Q64_SCK_GPIO_PORT  GPIOA
+#define BOARD_W25Q64_SCK_GPIO_PIN   GPIO_Pin_5
+#define BOARD_W25Q64_MISO_GPIO_PORT GPIOA
+#define BOARD_W25Q64_MISO_GPIO_PIN  GPIO_Pin_6
+#define BOARD_W25Q64_MOSI_GPIO_PORT GPIOA
+#define BOARD_W25Q64_MOSI_GPIO_PIN  GPIO_Pin_7
+#define BOARD_W25Q64_GPIO_CLK_ENABLE()                         \
+    do {                                                       \
+        RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOA, ENABLE);  \
+    } while (0)
+
 /* ==================== NVIC 中断优先级规划（PriorityGroup_2：抢占 0~3，响应 0~3） ==================== */
 
 /* LoRa USART1=0 > TIM1=1；NB-IoT USART3=1 > TIM3=2 */

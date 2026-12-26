@@ -61,6 +61,15 @@ uint8_t nbiot_init(uint32_t baudrate);
 uint8_t nbiot_at_test(void);
 
 /**
+ * @brief  执行单次快速 AT 探活（断网离线缓存期间避免长时间阻塞主循环）
+ * @param[in] timeout_ms 单次等待 "OK" 应答的超时时间（单位：毫秒）
+ * @retval NBIOT_EOK     模块已上电且正常应答 AT
+ * @retval NBIOT_ERROR   模块返回错误应答
+ * @retval NBIOT_TIMEOUT 超时无应答（模块断电或未连接）
+ */
+uint8_t nbiot_at_probe(uint32_t timeout_ms);
+
+/**
  * @brief  配置 NB-IoT 模块指令回显开关
  * @param[in] enable 回显使能枚举（NBIOT_DISABLE / NBIOT_ENABLE）
  * @retval NBIOT_EOK    配置成功

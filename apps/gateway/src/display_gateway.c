@@ -50,7 +50,10 @@ void display_gateway_update(const sensor_data_t *data, const comm_status_t *comm
             if (comm != NULL &&
                 (comm->lora_ready != s_last_comm.lora_ready ||
                  comm->nbiot_connected != s_last_comm.nbiot_connected ||
-                 comm->nbiot_rssi != s_last_comm.nbiot_rssi))
+                 comm->nbiot_rssi != s_last_comm.nbiot_rssi ||
+                 comm->flash_ready != s_last_comm.flash_ready ||
+                 comm->cached_count != s_last_comm.cached_count ||
+                 comm->flash_jedec_id != s_last_comm.flash_jedec_id))
             {
                 need_refresh = 1U;
             }
@@ -90,12 +93,26 @@ void display_gateway_update(const sensor_data_t *data, const comm_status_t *comm
         display_draw_header(16, "Gateway [3/3]");
         if (comm != NULL)
         {
-            oled_set_cursor(&oled, 0, 30);
+            oled_set_cursor(&oled, 0, 28);
             oled_printf(&oled, "LoRa: %s", comm->lora_ready ? "Ready" : "Busy");
-            oled_set_cursor(&oled, 0, 46);
-            oled_printf(&oled, "NB-IoT: %s", comm->nbiot_connected ? "Connected" : "Disconn");
-            oled_set_cursor(&oled, 0, 62);
-            oled_printf(&oled, "NB CSQ: %d", (int)comm->nbiot_rssi);
+            oled_set_cursor(&oled, 0, 44);
+            if (comm->nbiot_connected)
+            {
+                oled_printf(&oled, "NB: OK   CSQ:%d", (int)comm->nbiot_rssi);
+            }
+            else
+            {
+                oled_printf(&oled, "NB: Off  CSQ:%d", (int)comm->nbiot_rssi);
+            }
+            oled_set_cursor(&oled, 0, 60);
+            if (comm->flash_ready)
+            {
+                oled_printf(&oled, "FL:OK Buf:%u", (unsigned int)comm->cached_count);
+            }
+            else
+            {
+                oled_printf(&oled, "FL:Err %06lX", (unsigned long)comm->flash_jedec_id);
+            }
         }
         else
         {

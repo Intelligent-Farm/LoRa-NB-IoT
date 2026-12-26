@@ -546,6 +546,11 @@ uint8_t nbiot_at_test(void)
     return NBIOT_ERROR;
 }
 
+uint8_t nbiot_at_probe(uint32_t timeout_ms)
+{
+    return nbiot_send_at_cmd("AT", "OK", timeout_ms);
+}
+
 uint8_t nbiot_echo_config(nbiot_enable_t enable)
 {
     if (nbiot_proto_build_echo(enable, s_at_cmd_buf, sizeof(s_at_cmd_buf)) < 0)

@@ -98,7 +98,6 @@ $CommonExcludes = @(
     'third_party/stm32f10x_stdperiph/src/stm32f10x_fsmc.c',
     'third_party/stm32f10x_stdperiph/src/stm32f10x_rtc.c',
     'third_party/stm32f10x_stdperiph/src/stm32f10x_sdio.c',
-    'third_party/stm32f10x_stdperiph/src/stm32f10x_spi.c',
     'third_party/stm32f10x_stdperiph/src/stm32f10x_wwdg.c'
 )
 
@@ -118,8 +117,12 @@ $TargetMap = [ordered]@{
         )
         Excludes    = @(
             'apps/gateway',
+            'bsp/spi',
             'drivers/comm/nbiot',
-            'services/transport/nbiot_transmission.c'
+            'drivers/storage',
+            'services/storage',
+            'services/transport/nbiot_transmission.c',
+            'third_party/stm32f10x_stdperiph/src/stm32f10x_spi.c'
         )
     }
     gateway = [ordered]@{
@@ -129,7 +132,10 @@ $TargetMap = [ordered]@{
         ExpectedCpu = 'Cortex-M3 r1p1'
         IncDirs     = @(
             'apps/gateway/inc',
-            'drivers/comm/nbiot'
+            'bsp/spi',
+            'drivers/comm/nbiot',
+            'drivers/storage/w25q64',
+            'services/storage'
         )
         Excludes    = @(
             'apps/node',
