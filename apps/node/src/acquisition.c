@@ -230,6 +230,7 @@ uint8_t acquisition_poll(void)
     }
 
     s_health_mask = mask;
+    s_sensor_data.health_mask = mask;
 
     if (mask == 0U)
     {
