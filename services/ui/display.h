@@ -14,7 +14,7 @@
 #define TEMP_THRESHOLD        0.5f   /* 温度变化超过 0.5°C 才刷新 */
 #define AIR_HUMI_THRESHOLD    2.0f   /* 空气湿度变化超过 2%RH 才刷新 */
 #define SOIL_HUMI_THRESHOLD   2.0f   /* 土壤湿度变化超过 2% 才刷新 */
-#define LIGHT_THRESHOLD       50.0f  /* 光照变化超过 50 lux 才刷新 */
+#define LIGHT_THRESHOLD       15.0f  /* 光照变化超过 15 lux 才刷新 */
 #define PH_THRESHOLD          0.1f   /* pH 变化超过 0.1 才刷新 */
 #define CO2_THRESHOLD         100.0f /* CO2 变化超过 100 ppm 才刷新 */
 
