@@ -11,12 +11,13 @@
 #include "delay.h"
 
 /* ────────── ADC1 DMA 采样配置（CH0: PA0/PH4052, CH1: PA1/SH393）────────── */
-#define ADC1_DMA_CH_NUM     2  // DMA 扫描通道数
-#define ADC1_DMA_SAMPLE_NUM 16 // 每通道环形缓存样本数（兼容 n = 4 ~ 16）
+#define ADC1_DMA_CH_NUM     2U    /**< DMA 扫描通道数 */
+#define ADC1_DMA_SAMPLE_NUM 16U   /**< 每通道环形缓存样本数（兼容 n = 4 ~ 16） */
+#define ADC_MAX_VALUE       4095U /**< 12 位 ADC 满量程码值 */
 
 /* ────────── ADC 超时宏（单位：循环次数，每循环 delay_us(10)）────────── */
-#define ADC_CALIB_TIMEOUT  10000 // 校准超时（约 100ms）
-#define ADC_SAMPLE_TIMEOUT 1000  // 单次采样超时（约 10ms，保留兼容）
+#define ADC_CALIB_TIMEOUT   10000U /**< 校准超时（约 100 ms） */
+#define ADC_SAMPLE_TIMEOUT  1000U  /**< 单次采样/DMA 首轮填满超时（约 10 ms） */
 
 /* ────────── 错误码 ────────── */
 #define ADC_EOK   0 /**< 操作成功 */

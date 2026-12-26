@@ -5,6 +5,7 @@
 #include "sht30_i2c.h"
 #include "delay.h"
 #include "i2c.h"
+#include <stddef.h>
 
 static I2C_TypeDef *s_i2c_handle = SHT30_I2C_INTERFACE;
 static uint32_t s_clock_speed = SHT30_I2C_SPEED;
@@ -73,21 +74,28 @@ int sht30_i2c_write_cmd(uint16_t cmd)
         {
             sht30_i2c_recover();
         }
-        return SHT30_ERROR;
+        return (ret == I2C_ERR_TIMEOUT) ? (int)SHT30_ETIMEOUT : (int)SHT30_ERROR;
     }
-    return SHT30_EOK;
+    return (int)SHT30_EOK;
 }
 
 int sht30_i2c_read_raw(uint8_t *buf, uint8_t len)
 {
-    int ret = i2c_receive_bytes(s_i2c_handle, SHT30_SLAVE_ADDR, buf, len);
+    int ret;
+
+    if (buf == NULL || len == 0U)
+    {
+        return (int)SHT30_EINVAL;
+    }
+
+    ret = i2c_receive_bytes(s_i2c_handle, SHT30_SLAVE_ADDR, buf, len);
     if (ret != I2C_EOK)
     {
         if (ret == I2C_ERR_TIMEOUT || ret == I2C_ERR_BUS)
         {
             sht30_i2c_recover();
         }
-        return SHT30_ERROR;
+        return (ret == I2C_ERR_TIMEOUT) ? (int)SHT30_ETIMEOUT : (int)SHT30_ERROR;
     }
-    return SHT30_EOK;
+    return (int)SHT30_EOK;
 }

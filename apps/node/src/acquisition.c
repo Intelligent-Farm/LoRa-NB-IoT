@@ -25,6 +25,7 @@ typedef struct
 /* 静态全局变量：缓存最新传感器数据与健康状态 */
 static sensor_data_t s_sensor_data = {0};
 static uint8_t s_health_mask = 0U;
+static uint8_t s_poll_temp_valid = 0U; /**< 本轮采集 SHT30 温度是否新鲜有效（供 PH4052 温度补偿） */
 
 /* ==================== 内部辅助：单路读取适配器 ==================== */
 
@@ -63,6 +64,7 @@ static uint8_t read_sht30(sensor_data_t *out)
     }
     out->air_temp = temp;
     out->air_humi = humi;
+    s_poll_temp_valid = 1U;
     return 1U;
 }
 
@@ -103,7 +105,7 @@ static uint8_t read_jw01(sensor_data_t *out)
 }
 
 /**
- * @brief  PH4052 土壤 pH 读取适配器（成功时写回 ph 字段）
+ * @brief  PH4052 土壤 pH 读取适配器（本轮 SHT30 有效时启用能斯特温度补偿，否则回退 25℃ 基准）
  * @param[out] out 传感器统一数据包输出指针
  * @retval 1 读取成功
  * @retval 0 读取失败
@@ -111,8 +113,18 @@ static uint8_t read_jw01(sensor_data_t *out)
 static uint8_t read_ph4052(sensor_data_t *out)
 {
     float ph = 0.0f;
+    uint8_t ret;
 
-    if (ph4052_measure(&ph) != PH4052_EOK)
+    if (s_poll_temp_valid)
+    {
+        ret = ph4052_measure_compensated(out->air_temp, &ph);
+    }
+    else
+    {
+        ret = ph4052_measure(&ph);
+    }
+
+    if (ret != PH4052_EOK)
     {
         return 0U;
     }
@@ -221,6 +233,7 @@ uint8_t acquisition_poll(void)
     uint8_t mask = 0U;
     size_t i;
 
+    s_poll_temp_valid = 0U;
     for (i = 0U; i < SENSOR_CHANNEL_COUNT; i++)
     {
         if (poll_channel_with_retry(&k_sensor_channels[i], &s_sensor_data))

@@ -6,7 +6,29 @@
 
 /* DMA1_Channel1 循环写入缓冲区：[样本序号 0~15][通道列 0:CH0(PA0), 1:CH1(PA1)] */
 static volatile uint16_t g_adc1_dma_buf[ADC1_DMA_SAMPLE_NUM][ADC1_DMA_CH_NUM];
-static uint8_t g_adc1_inited = 0;
+static uint8_t g_adc1_inited = 0U;
+
+/**
+ * @brief  等待 DMA1_Channel1 完成一整轮 16 样本双通道循环填充（带超时保护）
+ * @retval ADC_EOK   完整一轮 DMA 搬运完成
+ * @retval ADC_ERROR 等待超时
+ */
+static uint8_t adc1_wait_dma_cycle(void)
+{
+    uint32_t timeout = ADC_SAMPLE_TIMEOUT;
+
+    DMA_ClearFlag(DMA1_FLAG_TC1);
+    while (DMA_GetFlagStatus(DMA1_FLAG_TC1) == RESET)
+    {
+        if (--timeout == 0U)
+        {
+            return ADC_ERROR;
+        }
+        delay_us(10);
+    }
+    DMA_ClearFlag(DMA1_FLAG_TC1);
+    return ADC_EOK;
+}
 
 /**
  * @brief  将 ADC 通道号映射为 DMA 缓冲区列索引
@@ -34,11 +56,14 @@ uint8_t adcx_init(ADC_TypeDef *ADCx)
     if (ADCx != ADC1)
         return ADC_ERROR;
 
-    /* 若已完成初始化，等待至少 1 轮 DMA 刷新以覆盖新配置为 AIN 的引脚后直接返回 */
+    /* 若已完成初始化，等待连续两轮 TC1（先结束当前半轮，再完成一整轮 16 样本采样），确保新配置为 AIN 的引脚完全覆盖旧缓存 */
     if (g_adc1_inited)
     {
-        delay_ms(1);
-        return ADC_EOK;
+        if (adc1_wait_dma_cycle() != ADC_EOK)
+        {
+            return ADC_ERROR;
+        }
+        return adc1_wait_dma_cycle();
     }
 
     /* 2. 使能 DMA1 与 ADC1 时钟，配置 ADC 时钟分频（72MHz / 6 = 12MHz） */
@@ -87,7 +112,11 @@ uint8_t adcx_init(ADC_TypeDef *ADCx)
     while (ADC_GetResetCalibrationStatus(ADC1) == SET)
     {
         if (--timeout == 0)
+        {
+            ADC_Cmd(ADC1, DISABLE);
+            DMA_Cmd(DMA1_Channel1, DISABLE);
             return ADC_ERROR;
+        }
         delay_us(10);
     }
 
@@ -97,15 +126,26 @@ uint8_t adcx_init(ADC_TypeDef *ADCx)
     while (ADC_GetCalibrationStatus(ADC1) == SET)
     {
         if (--timeout == 0)
+        {
+            ADC_Cmd(ADC1, DISABLE);
+            DMA_Cmd(DMA1_Channel1, DISABLE);
             return ADC_ERROR;
+        }
         delay_us(10);
     }
 
     /* 7. 软件触发一次，此后硬件持续自动扫描并由 DMA 循环更新缓冲区 */
+    DMA_ClearFlag(DMA1_FLAG_TC1);
     ADC_SoftwareStartConvCmd(ADC1, ENABLE);
-    delay_ms(1); /* 16 轮双通道采样约 672us，等待首轮缓冲区填满 */
+    /* 等待首轮完整 16x2 样本填满（约 672 us），避免 SysTick delay_ms(1) 截断读取未初始化零值 */
+    if (adc1_wait_dma_cycle() != ADC_EOK)
+    {
+        ADC_Cmd(ADC1, DISABLE);
+        DMA_Cmd(DMA1_Channel1, DISABLE);
+        return ADC_ERROR;
+    }
 
-    g_adc1_inited = 1;
+    g_adc1_inited = 1U;
     return ADC_EOK;
 }
 
@@ -117,7 +157,7 @@ uint8_t adcx_get_value(ADC_TypeDef *ADCx, uint8_t ADC_Channel, uint8_t ADC_Sampl
     if (ADCx != ADC1 || value == NULL || !g_adc1_inited || col < 0)
         return ADC_ERROR;
 
-    *value = g_adc1_dma_buf[0][col];
+    *value = (uint16_t)(g_adc1_dma_buf[0][col] & ADC_MAX_VALUE);
     return ADC_EOK;
 }
 
@@ -126,24 +166,26 @@ uint8_t adcx_get_value_filter(ADC_TypeDef *ADCx, uint8_t ADC_Channel, uint8_t AD
     uint16_t buf[ADC1_DMA_SAMPLE_NUM];
     uint16_t tmp;
     uint8_t round, cmp;
+    uint32_t sum = 0U;
+    uint8_t valid_cnt;
     int8_t col = adc1_channel_to_col(ADC_Channel);
     (void)ADC_SampleTime;
 
     if (ADCx != ADC1 || value == NULL || !g_adc1_inited || col < 0)
         return ADC_ERROR;
-    if (n > ADC1_DMA_SAMPLE_NUM || n < 4)
+    if (n > ADC1_DMA_SAMPLE_NUM || n < 4U)
         return ADC_ERROR;
 
-    /* 从 DMA 缓冲区抓取对应通道的 n 个最新样本 */
-    for (round = 0; round < n; round++)
+    /* 从 DMA 缓冲区抓取对应通道的 n 个最新 12 位样本 */
+    for (round = 0U; round < n; round++)
     {
-        buf[round] = g_adc1_dma_buf[round][col];
+        buf[round] = (uint16_t)(g_adc1_dma_buf[round][col] & ADC_MAX_VALUE);
     }
 
     /* 排序 */
-    for (round = 0; round < n - 1; round++)
+    for (round = 0U; round < (uint8_t)(n - 1U); round++)
     {
-        for (cmp = round + 1; cmp < n; cmp++)
+        for (cmp = (uint8_t)(round + 1U); cmp < n; cmp++)
         {
             if (buf[round] > buf[cmp])
             {
@@ -154,13 +196,13 @@ uint8_t adcx_get_value_filter(ADC_TypeDef *ADCx, uint8_t ADC_Channel, uint8_t AD
         }
     }
 
-    /* 去掉一个最大值与一个最小值，中间 n-2 个样本取平均 */
-    uint32_t sum = 0;
-    for (round = 1; round < n - 1; round++)
+    /* 去掉一个最大值与一个最小值，中间 n-2 个样本四舍五入取平均 */
+    valid_cnt = (uint8_t)(n - 2U);
+    for (round = 1U; round < (uint8_t)(n - 1U); round++)
     {
         sum += buf[round];
     }
-    *value = (uint16_t)(sum / (n - 2));
+    *value = (uint16_t)((sum + (uint32_t)(valid_cnt / 2U)) / (uint32_t)valid_cnt);
 
     return ADC_EOK;
 }

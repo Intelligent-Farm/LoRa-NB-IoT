@@ -5,16 +5,17 @@
 #include "i2c.h"
 #include "app_config.h"
 #include "delay.h"
+#include <stddef.h>
 
-#define I2C_IRQ_DISABLED_GUARD 50000U
-#define I2C_BUS_ERROR_FLAGS (I2C_FLAG_BERR | I2C_FLAG_ARLO | I2C_FLAG_OVR)
+#define I2C_SR1_BUS_ERR_MASK (I2C_SR1_BERR | I2C_SR1_ARLO | I2C_SR1_OVR) /**< SR1 总线异常标志掩码 */
 
 /**
- * @brief  清除硬件 I2C 异常标志并尝试发送 STOP 释放总线
+ * @brief  清除硬件 I2C 异常标志、恢复默认 NACK 位置与 ACK 使能，并发送 STOP 释放总线
  * @param[in] I2Cx I2C 外设句柄
  */
 static void i2c_abort_transfer(I2C_TypeDef *I2Cx)
 {
+    I2C_AcknowledgeConfig(I2Cx, ENABLE);
     I2C_ClearFlag(I2Cx, I2C_FLAG_AF | I2C_FLAG_BERR | I2C_FLAG_ARLO | I2C_FLAG_OVR);
     I2C_GenerateSTOP(I2Cx, ENABLE);
 }
@@ -35,7 +36,7 @@ static int i2c_wait_flag(I2C_TypeDef *I2Cx, uint32_t flag, FlagStatus desired, u
 
     while (I2C_GetFlagStatus(I2Cx, flag) != desired)
     {
-        if ((I2Cx->SR1 & (I2C_SR1_BERR | I2C_SR1_ARLO | I2C_SR1_OVR)) != 0U)
+        if ((I2Cx->SR1 & I2C_SR1_BUS_ERR_MASK) != 0U)
         {
             i2c_abort_transfer(I2Cx);
             return I2C_ERR_BUS;
@@ -113,6 +114,11 @@ __weak int i2c_send_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, const uint8_t *pData,
     uint16_t i;
     int ret;
 
+    if (I2Cx == NULL || (Size > 0U && pData == NULL))
+    {
+        return I2C_ERR_BUS;
+    }
+
     /* 1. 等待总线空闲 */
     ret = i2c_wait_flag(I2Cx, I2C_FLAG_BUSY, RESET, APP_I2C_TIMEOUT_MS);
     if (ret != I2C_EOK)
@@ -144,7 +150,7 @@ __weak int i2c_send_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, const uint8_t *pData,
             i2c_abort_transfer(I2Cx);
             return I2C_ERR_ADDR;
         }
-        if ((I2Cx->SR1 & (I2C_SR1_BERR | I2C_SR1_ARLO | I2C_SR1_OVR)) != 0U)
+        if ((I2Cx->SR1 & I2C_SR1_BUS_ERR_MASK) != 0U)
         {
             i2c_abort_transfer(I2Cx);
             return I2C_ERR_BUS;
@@ -171,6 +177,11 @@ __weak int i2c_send_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, const uint8_t *pData,
                 i2c_abort_transfer(I2Cx);
                 return I2C_ERR_NACK;
             }
+            if ((I2Cx->SR1 & I2C_SR1_BUS_ERR_MASK) != 0U)
+            {
+                i2c_abort_transfer(I2Cx);
+                return I2C_ERR_BUS;
+            }
             if (I2C_GetFlagStatus(I2Cx, I2C_FLAG_TXE) == SET)
             {
                 break;
@@ -185,22 +196,30 @@ __weak int i2c_send_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, const uint8_t *pData,
         I2C_SendData(I2Cx, pData[i]);
     }
 
-    start = get_ms();
-    while (1)
+    if (Size > 0U)
     {
-        if (I2C_GetFlagStatus(I2Cx, I2C_FLAG_AF) == SET)
+        start = get_ms();
+        while (1)
         {
-            i2c_abort_transfer(I2Cx);
-            return I2C_ERR_NACK;
-        }
-        if (I2C_GetFlagStatus(I2Cx, I2C_FLAG_BTF) == SET)
-        {
-            break;
-        }
-        if ((uint32_t)(get_ms() - start) >= APP_I2C_TIMEOUT_MS)
-        {
-            i2c_abort_transfer(I2Cx);
-            return I2C_ERR_TIMEOUT;
+            if (I2C_GetFlagStatus(I2Cx, I2C_FLAG_AF) == SET)
+            {
+                i2c_abort_transfer(I2Cx);
+                return I2C_ERR_NACK;
+            }
+            if ((I2Cx->SR1 & I2C_SR1_BUS_ERR_MASK) != 0U)
+            {
+                i2c_abort_transfer(I2Cx);
+                return I2C_ERR_BUS;
+            }
+            if (I2C_GetFlagStatus(I2Cx, I2C_FLAG_BTF) == SET)
+            {
+                break;
+            }
+            if ((uint32_t)(get_ms() - start) >= APP_I2C_TIMEOUT_MS)
+            {
+                i2c_abort_transfer(I2Cx);
+                return I2C_ERR_TIMEOUT;
+            }
         }
     }
 
@@ -215,10 +234,18 @@ __weak int i2c_receive_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, uint8_t *pBuffer, 
     uint16_t i;
     int ret;
 
+    if (I2Cx == NULL || (Size > 0U && pBuffer == NULL))
+    {
+        return I2C_ERR_BUS;
+    }
+
     if (Size == 0U)
     {
         return I2C_EOK;
     }
+
+    /* 确保进入传输前 ACK=1 */
+    I2C_AcknowledgeConfig(I2Cx, ENABLE);
 
     /* 1. 等待总线空闲 */
     ret = i2c_wait_flag(I2Cx, I2C_FLAG_BUSY, RESET, APP_I2C_TIMEOUT_MS);
@@ -251,7 +278,7 @@ __weak int i2c_receive_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, uint8_t *pBuffer, 
             i2c_abort_transfer(I2Cx);
             return I2C_ERR_ADDR;
         }
-        if ((I2Cx->SR1 & (I2C_SR1_BERR | I2C_SR1_ARLO | I2C_SR1_OVR)) != 0U)
+        if ((I2Cx->SR1 & I2C_SR1_BUS_ERR_MASK) != 0U)
         {
             i2c_abort_transfer(I2Cx);
             return I2C_ERR_BUS;
@@ -263,15 +290,16 @@ __weak int i2c_receive_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, uint8_t *pBuffer, 
         }
     }
 
-    /* 4. 数据读取 */
+    /* 4. 数据读取（统一基于 RXNE 驱动，兼容原厂 STM32F103 与兼容芯片 r2p0，且关中断窗口 < 1 us） */
     if (Size == 1U)
     {
-        /* EV6_1: 单字节读取 — 先设 NACK 和 STOP，再清 ADDR */
+        /* 单字节读取：清 ADDR 前先关 ACK，极短关中断窗口内清 ADDR 并置 STOP */
         I2C_AcknowledgeConfig(I2Cx, DISABLE);
-        I2C_GenerateSTOP(I2Cx, ENABLE);
-
+        __disable_irq();
         (void)I2C_ReadRegister(I2Cx, I2C_Register_SR1);
         (void)I2C_ReadRegister(I2Cx, I2C_Register_SR2);
+        I2C_GenerateSTOP(I2Cx, ENABLE);
+        __enable_irq();
 
         ret = i2c_wait_flag(I2Cx, I2C_FLAG_RXNE, SET, APP_I2C_TIMEOUT_MS);
         if (ret != I2C_EOK)
@@ -279,11 +307,10 @@ __weak int i2c_receive_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, uint8_t *pBuffer, 
             return ret;
         }
         pBuffer[0] = I2C_ReceiveData(I2Cx);
+        I2C_AcknowledgeConfig(I2Cx, ENABLE);
     }
     else
     {
-        uint32_t guard;
-
         /* 前 Size-2 个字节返回 ACK */
         I2C_AcknowledgeConfig(I2Cx, ENABLE);
 
@@ -300,32 +327,27 @@ __weak int i2c_receive_bytes(I2C_TypeDef *I2Cx, uint8_t Addr, uint8_t *pBuffer, 
             pBuffer[i] = I2C_ReceiveData(I2Cx);
         }
 
-        /* EV7_1: 倒数第二个字节 — 关中断下设 NACK + STOP，使用有限计数防死锁 */
-        __disable_irq();
-        guard = I2C_IRQ_DISABLED_GUARD;
-        while (I2C_GetFlagStatus(I2Cx, I2C_FLAG_RXNE) == RESET && guard > 0U)
+        /* 倒数第 2 字节：开中断等待 RXNE，就绪后仅在极短临界区内设 NACK + STOP 并取数 */
+        ret = i2c_wait_flag(I2Cx, I2C_FLAG_RXNE, SET, APP_I2C_TIMEOUT_MS);
+        if (ret != I2C_EOK)
         {
-            guard--;
-        }
-        if (guard == 0U)
-        {
-            __enable_irq();
-            i2c_abort_transfer(I2Cx);
-            return I2C_ERR_TIMEOUT;
+            return ret;
         }
 
+        __disable_irq();
         I2C_AcknowledgeConfig(I2Cx, DISABLE);
         I2C_GenerateSTOP(I2Cx, ENABLE);
         pBuffer[Size - 2U] = I2C_ReceiveData(I2Cx);
         __enable_irq();
 
-        /* 读取最后一个字节 */
+        /* 读取最后一个字节（等待 RXNE 确保移位寄存器数据已可靠送入 DR） */
         ret = i2c_wait_flag(I2Cx, I2C_FLAG_RXNE, SET, APP_I2C_TIMEOUT_MS);
         if (ret != I2C_EOK)
         {
             return ret;
         }
         pBuffer[Size - 1U] = I2C_ReceiveData(I2Cx);
+        I2C_AcknowledgeConfig(I2Cx, ENABLE);
     }
 
     return I2C_EOK;

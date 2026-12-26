@@ -22,7 +22,8 @@
 #define PH4052_ADC_SAMPLE_TIME       BOARD_PH4052_ADC_SAMPLE_TIME
 #define PH4052_ADC_CLK_ENABLE()      BOARD_PH4052_ADC_CLK_ENABLE()
 
-#define PH4052_ADC_TIMEOUT           ADC_CALIB_TIMEOUT
+#define PH4052_ADC_TIMEOUT        ADC_CALIB_TIMEOUT   /**< ADC 校准超时计数 */
+#define PH4052_ADC_FILTER_SAMPLES ADC1_DMA_SAMPLE_NUM /**< 去极值平均滤波采样点数（16 样本） */
 
 /* ==================== 错误码 ==================== */
 
@@ -39,7 +40,7 @@
 uint8_t ph4052_adc_init(void);
 
 /**
- * @brief  读取 PH4052 通道的 12 位去极值平均滤波 ADC 值（8 样本）
+ * @brief  读取 PH4052 通道的 12 位去极值平均滤波 ADC 值（16 样本）
  * @param[out] value 滤波后 ADC 转换结果输出指针
  * @retval PH4052_ADC_EOK   读取成功
  * @retval PH4052_ADC_ERROR 参数非法或 ADC 未初始化

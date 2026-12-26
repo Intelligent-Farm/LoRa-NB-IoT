@@ -22,23 +22,26 @@
 #define SHT30_I2C_INTERFACE             BOARD_SHT30_I2C_INTERFACE
 #define SHT30_I2C_CLK_ENABLE()          BOARD_SHT30_I2C_CLK_ENABLE()
 
-/* I2C 通信速率（标准模式 100kHz） */
-#define SHT30_I2C_SPEED 100000
+/* I2C 通信速率（标准模式 100 kHz） */
+#define SHT30_I2C_SPEED 100000U /**< SHT30 默认 I2C 时钟频率（Hz） */
 
 /* ==================== 从机地址配置 ==================== */
 
-#define SHT30_ADDR_LEVEL 0 /* 0：ADDR 接低电平（0x44），1：接高电平（0x45） */
+#define SHT30_ADDR_LEVEL 0 /**< 0：ADDR 接低电平（0x44）；1：接高电平（0x45） */
 
 #if (SHT30_ADDR_LEVEL == 0)
-#define SHT30_SLAVE_ADDR 0x88 /* 7 位地址 0x44 << 1 */
+#define SHT30_SLAVE_ADDR 0x88U /**< 8 位左对齐从机地址（7 位 0x44 << 1） */
 #else
-#define SHT30_SLAVE_ADDR 0x8A /* 7 位地址 0x45 << 1 */
+#define SHT30_SLAVE_ADDR 0x8AU /**< 8 位左对齐从机地址（7 位 0x45 << 1） */
 #endif
 
 /* ==================== 错误码 ==================== */
 
-#define SHT30_EOK   0 /**< 操作成功 */
-#define SHT30_ERROR 1 /**< I2C 通信或设备错误 */
+#define SHT30_EOK      0U /**< 操作成功 */
+#define SHT30_ERROR    1U /**< I2C 通信、设备或物理量程错误 */
+#define SHT30_ETIMEOUT 2U /**< I2C 通信超时 */
+#define SHT30_ECRC     3U /**< CRC-8 校验失败 */
+#define SHT30_EINVAL   4U /**< 参数非法（空指针或长度为 0） */
 
 /* ==================== 对外接口 ==================== */
 
@@ -55,9 +58,10 @@ void sht30_i2c_recover(void);
 
 /**
  * @brief  向 SHT30 发送 16 位大端命令码（超时或总线异常时自动触发恢复）
- * @param[in] cmd 16 位命令码（如 0x2C06）
- * @retval SHT30_EOK   发送成功
- * @retval SHT30_ERROR 发送失败
+ * @param[in] cmd 16 位命令码（如 0x2400）
+ * @retval SHT30_EOK      发送成功
+ * @retval SHT30_ETIMEOUT 总线等待超时
+ * @retval SHT30_ERROR    I2C 通信失败
  */
 int sht30_i2c_write_cmd(uint16_t cmd);
 
@@ -65,8 +69,10 @@ int sht30_i2c_write_cmd(uint16_t cmd);
  * @brief  从 SHT30 读取指定字节数原始数据（超时或总线异常时自动触发恢复）
  * @param[out] buf 接收数据缓冲区指针
  * @param[in]  len 读取字节数（通常为 6）
- * @retval SHT30_EOK   读取成功
- * @retval SHT30_ERROR 读取失败
+ * @retval SHT30_EOK      读取成功
+ * @retval SHT30_EINVAL   缓冲区为空或长度为 0
+ * @retval SHT30_ETIMEOUT 总线等待超时
+ * @retval SHT30_ERROR    I2C 通信失败
  */
 int sht30_i2c_read_raw(uint8_t *buf, uint8_t len);
 

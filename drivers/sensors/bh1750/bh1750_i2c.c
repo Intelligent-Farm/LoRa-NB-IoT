@@ -3,9 +3,10 @@
  * @brief   BH1750 硬件 I2C1 底层读写与总线自恢复实现
  */
 #include "bh1750_i2c.h"
+#include <stddef.h>
 
 static I2C_TypeDef *s_i2c_handle = BH1750_I2C_INTERFACE;
-static uint32_t s_clock_speed = 100000U;
+static uint32_t s_clock_speed = BH1750_I2C_SPEED;
 
 void bh1750_i2c_init(uint32_t clock_speed)
 {
@@ -65,23 +66,30 @@ int bh1750_i2c_write_cmd(uint8_t cmd)
         {
             bh1750_i2c_recover();
         }
-        return BH1750_ERROR;
+        return (ret == I2C_ERR_TIMEOUT) ? (int)BH1750_ETIMEOUT : (int)BH1750_ERROR;
     }
-    return BH1750_EOK;
+    return (int)BH1750_EOK;
 }
 
 int bh1750_i2c_read_raw(uint16_t *raw)
 {
     uint8_t buf[2];
-    int ret = i2c_receive_bytes(s_i2c_handle, BH1750_SLAVE_ADDR, buf, 2U);
+    int ret;
+
+    if (raw == NULL)
+    {
+        return (int)BH1750_EINVAL;
+    }
+
+    ret = i2c_receive_bytes(s_i2c_handle, BH1750_SLAVE_ADDR, buf, 2U);
     if (ret != I2C_EOK)
     {
         if (ret == I2C_ERR_TIMEOUT || ret == I2C_ERR_BUS)
         {
             bh1750_i2c_recover();
         }
-        return BH1750_ERROR;
+        return (ret == I2C_ERR_TIMEOUT) ? (int)BH1750_ETIMEOUT : (int)BH1750_ERROR;
     }
     *raw = (uint16_t)(((uint16_t)buf[0] << 8) | buf[1]);
-    return BH1750_EOK;
+    return (int)BH1750_EOK;
 }
