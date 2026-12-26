@@ -117,7 +117,7 @@ LoRa-NB-IoT/
 
 | 角色 | 运行周期与核心流程 | OLED 页面（短按 `KEY1` 循环切换，可立即退出异常横幅） |
 | --- | --- | --- |
-| **采集节点 (`node`)** | 每 `1s` 采集 5 路传感器（单路重试 + 故障隔离）；每 `5s` 通过 LoRa 打包发送 JSON；接收控制指令执行并回传 LoRa ACK | 1. **Ambient [1/3]**（默认）：温湿度、光照、CO₂<br>2. **Subsurface [2/3]**：土壤湿度、pH<br>3. **Node LoRa [3/3]**：`LoRa` 状态、健康路数 `Sens: X/5 OK/!`、累计发送计数 `TX OK` |
+| **采集节点 (`node`)** | 每 `1s` 采集 5 路传感器（单路重试 + 故障隔离）；每 `3s` 通过 LoRa 打包发送 JSON；接收控制指令执行并回传 LoRa ACK | 1. **Ambient [1/3]**（默认）：温湿度、光照、CO₂<br>2. **Subsurface [2/3]**：土壤湿度、pH<br>3. **Node LoRa [3/3]**：`LoRa` 状态、健康路数 `Sens: X/5 OK/!`、累计发送计数 `TX OK` |
 | **网关端 (`gateway`)** | 统一监听 LoRa 上行帧（自动区分传感帧与控制 ACK 帧）：传感帧打标时间戳后发 `farm/sensor/collect`，ACK 帧发 `farm/control/ack`；订阅 `farm/control/set` 下行转发 LoRa；每 `10s` 节流刷新 CSQ | 1. **Gateway [3/3]**（默认）：`LoRa` 状态、`NB-IoT` 连接状态、`NB CSQ` 信号质量<br>2. **Ambient [1/3]**：最近收到的空气环境数据<br>3. **Subsurface [2/3]**：最近收到的土壤数据 |
 | **执行器 (`actuator`)** | 预留骨架，待第三块板卡到位后接入定向 LoRa 控制与继电器/PWM 驱动 | 1. **Actuator [1/2]**（默认）：执行器状态<br>2. **Actu LoRa [2/2]**：LoRa 链路与接收统计 |
 

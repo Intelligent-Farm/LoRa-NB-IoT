@@ -14,8 +14,8 @@
 
 /* ==================== 采集节点调度周期（毫秒） ==================== */
 
-#define APP_NODE_COLLECT_INTERVAL_MS 1000U /* 传感器采集周期：1 秒 */
-#define APP_NODE_SEND_INTERVAL_MS    5000U /* LoRa 数据上报周期：5 秒 */
+#define APP_NODE_COLLECT_INTERVAL_MS 1000U /**< 传感器采集周期：1 秒 */
+#define APP_NODE_SEND_INTERVAL_MS    3000U /**< LoRa 数据上报周期：3 秒（网关收到后立即上传云端） */
 
 /* ==================== LoRa 通信与射频参数 ==================== */
 
