@@ -72,4 +72,11 @@ uint8_t *nbiot_uart_rx_get_frame(void);
  */
 uint16_t nbiot_uart_rx_get_frame_len(void);
 
+/**
+ * @brief  查询 NB-IoT 串口是否正处于接收半帧或等待断帧超时状态
+ * @retval 1 当前已有字节进入接收缓冲但尚未达到断帧超时
+ * @retval 0 接收线路空闲或已完成整帧接收
+ */
+uint8_t nbiot_uart_rx_is_receiving(void);
+
 #endif /* DRIVERS_NBIOT_USART_H */

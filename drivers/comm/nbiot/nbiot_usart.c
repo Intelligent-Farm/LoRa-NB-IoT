@@ -74,6 +74,16 @@ uint16_t nbiot_uart_rx_get_frame_len(void)
     }
 }
 
+uint8_t nbiot_uart_rx_is_receiving(void)
+{
+    uint8_t receiving;
+
+    __disable_irq();
+    receiving = (g_uart_rx_frame.finsh == 0U && g_uart_rx_frame.len > 0U) ? 1U : 0U;
+    __enable_irq();
+    return receiving;
+}
+
 /**
  * @brief  初始化 NB-IoT 断帧定时器底层时钟与 NVIC 中断优先级
  */
@@ -92,19 +102,19 @@ static void nbiot_timer_hw_init(void)
 }
 
 /**
- * @brief  配置 NB-IoT 断帧超时定时器时基（50 ms 断帧超时）并使能更新中断
+ * @brief  配置 NB-IoT 断帧超时定时器时基（20 ms 断帧超时）并使能更新中断
  */
 void nbiot_timer_init(void)
 {
     /* 底层 MSP（时钟、中断） */
     nbiot_timer_hw_init();
 
-    /* 定时器时基配置：72MHz / 7200 = 10kHz，计满 500 得 50ms 断帧超时 */
+    /* 定时器时基配置：72MHz / 7200 = 10kHz，计满 200 得 20ms 断帧超时 */
     TIM_TimeBaseInitTypeDef tim;
     TIM_TimeBaseStructInit(&tim);
     tim.TIM_Prescaler = NBIOT_TIM_PRESCALER - 1;
     tim.TIM_CounterMode = TIM_CounterMode_Up;
-    tim.TIM_Period = 500 - 1;
+    tim.TIM_Period = 200 - 1;
     tim.TIM_ClockDivision = TIM_CKD_DIV1;
     TIM_TimeBaseInit(g_tim_handle, &tim);
 
@@ -220,7 +230,7 @@ void NBIOT_UART_IRQHandler(void)
 }
 
 /**
- * @brief  NB-IoT 断帧超时定时器中断服务函数（50 ms 无新字节时标记一帧接收完成）
+ * @brief  NB-IoT 断帧超时定时器中断服务函数（20 ms 无新字节时标记一帧接收完成）
  */
 void NBIOT_TIM_IRQHandler(void)
 {

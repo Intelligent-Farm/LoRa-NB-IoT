@@ -1,13 +1,20 @@
 /**
  * @file    control_gateway.c
- * @brief   网关侧 MQTT -> LoRa 控制转发与 LoRa ACK -> MQTT 回执上报实现
+ * @brief   网关侧 MQTT -> LoRa 控制转发（带 ACK 确认重传）与 LoRa ACK -> MQTT 回执上报实现
  */
 #include "control_gateway.h"
+#include "delay.h"
 #include "lora_transmission.h"
 #include "nbiot_transmission.h"
 
+#define CONTROL_LORA_RETRY_TIMEOUT_MS 1200U /**< LoRa 下行控制帧未收到节点 ACK 时的重传间隔（毫秒） */
+#define CONTROL_LORA_MAX_RETRIES      2U    /**< LoRa 下行控制帧最大自动重传次数 */
+
 static control_ack_t s_pending_ack;
 static uint8_t s_has_pending_ack = 0U;
+static control_cmd_t s_inflight_cmd;
+static uint8_t s_inflight_retries_left = 0U;
+static uint32_t s_inflight_sent_ms = 0U;
 
 void control_gateway_enqueue_ack(const control_ack_t *ack)
 {
@@ -15,6 +22,15 @@ void control_gateway_enqueue_ack(const control_ack_t *ack)
     {
         return;
     }
+
+    /* 收到匹配在途控制指令的节点回执后，立即停止后续 LoRa 重传 */
+    if (s_inflight_retries_left > 0U &&
+        ack->device == s_inflight_cmd.device &&
+        ack->state == s_inflight_cmd.state)
+    {
+        s_inflight_retries_left = 0U;
+    }
+
     s_pending_ack = *ack;
     s_has_pending_ack = 1U;
 }
@@ -43,6 +59,8 @@ uint8_t control_gateway_poll(void)
         }
         s_pending_cmd = incoming;
         s_has_pending_cmd = 1U;
+        /* 新云端指令到达时取消旧在途指令的重传 */
+        s_inflight_retries_left = 0U;
     }
 
     /* 2. 将待转发指令通过 LoRa 下发；AUX 忙时保留到下拍重试 */
@@ -59,10 +77,39 @@ uint8_t control_gateway_poll(void)
         else
         {
             s_has_pending_cmd = 0U;
-            if (status != TRANS_OK)
+            if (status == TRANS_OK)
+            {
+                s_inflight_cmd = s_pending_cmd;
+                s_inflight_retries_left = CONTROL_LORA_MAX_RETRIES;
+                s_inflight_sent_ms = get_ms();
+            }
+            else
             {
                 result = TRANS_ERROR;
             }
+        }
+    }
+    else if (s_inflight_retries_left > 0U &&
+             (uint32_t)(get_ms() - s_inflight_sent_ms) >= CONTROL_LORA_RETRY_TIMEOUT_MS)
+    {
+        /* 1.2s 内未收到节点 ACK 时重发控制帧，规避与 3s 周期 LoRa 上行碰撞 */
+        status = transmission_lora_send_control(&s_inflight_cmd);
+        if (status == TRANS_BUSY)
+        {
+            if (result != TRANS_ERROR)
+            {
+                result = TRANS_BUSY;
+            }
+        }
+        else if (status == TRANS_OK)
+        {
+            s_inflight_retries_left--;
+            s_inflight_sent_ms = get_ms();
+        }
+        else
+        {
+            s_inflight_retries_left = 0U;
+            result = TRANS_ERROR;
         }
     }
 

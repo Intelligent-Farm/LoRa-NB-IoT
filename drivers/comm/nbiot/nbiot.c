@@ -89,12 +89,22 @@ static const nbiot_urc_handlers_t k_urc_handlers = {
     nbiot_on_mqtt_stat};
 
 /**
- * @brief  在清空 UART 接收缓冲前，提取当前帧中夹带的 `+ECMTRECV`/`+ECMTSTAT` 推送
+ * @brief  在清空 UART 接收缓冲前，等待正在接收的在途帧完成并提取其中夹带的 `+ECMTRECV`/`+ECMTSTAT` 推送
  */
 static void nbiot_rx_restart_preserve_mqtt(void)
 {
-    const char *frame = (const char *)nbiot_uart_rx_get_frame();
+    uint8_t wait_ms = 30U;
+    const char *frame;
 
+    /* 若 USART3 正在接收一帧（尚未满 20 ms 断帧超时），先等待当前帧落盘再扫描 URC，
+     * 防止后续 AT 指令清空缓冲时抹掉紧随上报到达的自动下发控制指令 */
+    while (nbiot_uart_rx_is_receiving() && wait_ms-- > 0U)
+    {
+        iwdg_feed();
+        delay_ms(1);
+    }
+
+    frame = (const char *)nbiot_uart_rx_get_frame();
     if (frame != NULL && *frame != '\0')
     {
         nbiot_proto_scan_urc(frame, &k_urc_handlers, NULL);
