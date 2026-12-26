@@ -33,13 +33,16 @@
 #define JW01_TIM_CLK_ENABLE()          BOARD_JW01_TIM_CLK_ENABLE()
 #define JW01_TIM_PRESCALER             BOARD_JW01_TIM_PRESCALER
 
-#define JW01_UART_RX_BUF_SIZE          128U
+#define JW01_UART_RX_BUF_SIZE          128U /**< JW01 串口接收缓冲区字节数 */
+#define JW01_FRAME_LEN                 6U   /**< JW01 协议定长数据帧长度（字节） */
+#define JW01_FRAME_HEADER              0x2CU /**< JW01 固定帧头地址字节 */
+#define JW01_PPM_MAX                   2000U /**< JW01 规格书标称最大量程（ppm） */
 
 /* ==================== 错误码 ==================== */
 
 #define JW01_EOK      0 /**< 操作成功 */
 #define JW01_ERROR    1 /**< 通用错误 */
-#define JW01_ETIMEOUT 2 /**< 接收超时 */
+#define JW01_ETIMEOUT 2 /**< 接收或数据过期超时 */
 #define JW01_EINVAL   3 /**< 参数非法 */
 
 /* ==================== 对外接口 ==================== */

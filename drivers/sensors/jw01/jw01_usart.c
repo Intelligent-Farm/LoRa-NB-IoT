@@ -233,19 +233,23 @@ void JW01_TIM_IRQHandler(void)
         __disable_irq();
         TIM_Cmd(s_tim_handle, DISABLE);
 
-        /* 仅当无硬件错误/溢出、至少 6 字节、帧头 0x2C 且累加和匹配时更新有效缓存 */
-        if (s_uart_rx_frame.err == 0U && s_uart_rx_frame.len >= 6U &&
-            s_uart_rx_frame.buf[0] == 0x2CU)
+        /* 仅当无硬件错误/溢出、严格 6 字节定长帧、帧头 0x2C、累加和匹配且未超量程上限时更新缓存 */
+        if (s_uart_rx_frame.err == 0U && s_uart_rx_frame.len == JW01_FRAME_LEN &&
+            s_uart_rx_frame.buf[0] == JW01_FRAME_HEADER)
         {
             uint8_t sum = (uint8_t)(s_uart_rx_frame.buf[0] + s_uart_rx_frame.buf[1] +
                                     s_uart_rx_frame.buf[2] + s_uart_rx_frame.buf[3] +
                                     s_uart_rx_frame.buf[4]);
             if (sum == s_uart_rx_frame.buf[5])
             {
-                s_latest_ppm = (uint16_t)(((uint16_t)s_uart_rx_frame.buf[1] << 8) |
+                uint16_t ppm = (uint16_t)(((uint16_t)s_uart_rx_frame.buf[1] << 8) |
                                           s_uart_rx_frame.buf[2]);
-                s_latest_tick_ms = get_ms();
-                s_latest_valid = 1U;
+                if (ppm <= JW01_PPM_MAX)
+                {
+                    s_latest_ppm = ppm;
+                    s_latest_tick_ms = get_ms();
+                    s_latest_valid = 1U;
+                }
             }
         }
 

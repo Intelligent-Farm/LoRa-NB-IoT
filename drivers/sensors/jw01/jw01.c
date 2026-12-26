@@ -25,7 +25,7 @@ uint8_t jw01_init(void)
         retry--;
     }
 
-    return JW01_ERR_TIMEOUT;
+    return JW01_ETIMEOUT;
 }
 
 uint8_t jw01_measure(uint16_t *ppm)
@@ -35,18 +35,18 @@ uint8_t jw01_measure(uint16_t *ppm)
 
     if (ppm == NULL)
     {
-        return JW01_ERR_INVALID;
+        return JW01_EINVAL;
     }
 
     if (!jw01_uart_get_latest_ppm(&latest_ppm, &latest_tick))
     {
-        return JW01_ERR_TIMEOUT;
+        return JW01_ETIMEOUT;
     }
 
     /* 超过 3 秒未收到新有效帧则判定传感器掉线/超时 */
     if ((get_ms() - latest_tick) > JW01_DATA_TIMEOUT_MS)
     {
-        return JW01_ERR_TIMEOUT;
+        return JW01_ETIMEOUT;
     }
 
     *ppm = latest_ppm;
