@@ -10,6 +10,7 @@
             "--header-insertion=never"
         ],
         "files.autoGuessEncoding": true,
+        "C_Cpp.default.configurationProvider": "",
         "C_Cpp.errorSquiggles": "disabled",
         "C_Cpp.intelliSenseEngine": "default",
         "C_Cpp.files.exclude": {
