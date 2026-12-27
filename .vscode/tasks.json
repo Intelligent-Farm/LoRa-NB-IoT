@@ -2,7 +2,7 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "build only: all (node + gateway)",
+            "label": "build only: all (node + gateway + actuator)",
             "type": "shell",
             "command": "powershell",
             "args": [
@@ -45,7 +45,21 @@
             "problemMatcher": []
         },
         {
-            "label": "build & flash: all (node + gateway)",
+            "label": "build & flash: actuator",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}/flash.ps1",
+                "actuator"
+            ],
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "build & flash: all (node + gateway + actuator)",
             "type": "shell",
             "command": "powershell",
             "args": [
@@ -54,6 +68,19 @@
                 "-File",
                 "${workspaceFolder}/flash.ps1",
                 "all"
+            ],
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "clean: build & IDE cache (clean.ps1)",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}/clean.ps1"
             ],
             "group": "build",
             "problemMatcher": []

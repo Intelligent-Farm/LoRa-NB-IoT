@@ -11,7 +11,7 @@ on:
       - "apps/**"
       - "Doxyfile"
       - "README.md"
-      - "注释风格规范.md"
+      - "COMMENT_STYLE.md"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 

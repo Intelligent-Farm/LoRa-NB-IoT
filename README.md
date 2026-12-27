@@ -79,8 +79,8 @@ LoRa-NB-IoT/
 ├── .eide/                          # EIDE 工程配置与三 ST-Link OpenOCD 序列号配置
 ├── .vscode/                        # VS Code 调试配置（launch.json）与构建任务（tasks.json）
 ├── flash.ps1                       # 一键编译、同步 EIDE 配置与三 ST-Link 烧录脚本
-├── 清理.cmd                         # 构建产物与 IDE/Keil 临时缓存清理脚本
-└── 注释风格规范.md                  # Doxygen 中文注释与代码风格规范
+├── clean.ps1                       # 构建产物与 IDE/Keil 临时缓存清理脚本（PowerShell）
+└── COMMENT_STYLE.md                # Doxygen 中文注释与代码风格规范
 ```
 
 ---
@@ -192,7 +192,7 @@ MQTT 服务器地址、端口、鉴权参数、LoRa 射频参数与采集发送�
 
 ### 临时产物清理
 
-双击或命令行运行 `清理.cmd`，一键删除 `build/`、`.cache/`、`.eide/log/` 及 Keil 临时文件（完整保留 5 层源码、`.eide/` 配置、`.cmsis/`、`.pack/` 等重要目录）。
+在 `LoRa-NB-IoT/` 目录运行 PowerShell `.\clean.ps1`（支持 `-DryRun` 预演），一键删除 `build/`、`.cache/`、`.eide/log/` 及 Keil 临时文件（完整保留 5 层源码、`.eide/` 配置、`.cmsis/`、`.pack/` 等重要目录）。
 
 ---
 
@@ -205,5 +205,5 @@ MQTT 服务器地址、端口、鉴权参数、LoRa 射频参数与采集发送�
 
 ## 代码规范与许可证
 
-- 代码注释与排版规范请参考 [`注释风格规范.md`](注释风格规范.md) 及 `.clang-format`。
+- 代码注释与排版规范请参考 [`COMMENT_STYLE.md`](COMMENT_STYLE.md) 及 `.clang-format`。
 - 本项目基于 [`LICENSE`](LICENSE) 协议开源。

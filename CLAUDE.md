@@ -32,7 +32,7 @@ The project uses Embedded IDE (EIDE) with Keil AC5 toolchain and supports simult
 - **Build & flash all**: `.\flash.ps1 all`
 - **Host unit tests (GCC)**: `.\tests\run_tests.ps1` (tests `lora_protocol`, `nbiot_protocol`, `sensor_protocol`, `control_protocol`, `offline_queue`, mock-UART `lora.c`/`nbiot.c`, and mock sensors)
 - **EIDE targets**: Switch between `node`, `gateway`, and `actuator` targets in VSCode EIDE (`.eide/eide.yml`); outputs `build/<target>/IntelligentFarm.hex` and `build/<target>/IntelligentFarm.axf`.
-- **Clean Keil artifacts**: Run `清理.cmd`
+- **Clean Keil/build artifacts**: Run `.\clean.ps1` (supports `-DryRun`)
 
 Each target scans the 5 top-level source layers (`third_party`, `bsp`, `drivers`, `services`, `apps`) and excludes the other roles' apps/drivers/transport/BSP/StdPeriph modules (as well as `drivers/actuators/` and unused StdPeriph modules).
 
@@ -64,7 +64,7 @@ LoRa-NB-IoT/
 │   └── actuator/             # board_actuator.h, main_actuator, control_actuator, display_actuator
 ├── .eide/                    # EIDE project config & triple ST-Link serial configs
 ├── flash.ps1                 # Single source of truth for build, -SyncEide & triple ST-Link flash
-└── 清理.cmd                   # Local build/IDE cache cleanup script
+└── clean.ps1                 # Local build/IDE cache cleanup script (PowerShell)
 ```
 
 ## Key Data Flow
@@ -105,7 +105,7 @@ Control JSON:
 
 ## Code Style
 
-Follow `注释风格规范.md`:
+Follow `COMMENT_STYLE.md`:
 
 - **Doxygen comments** for functions: `@brief`, `@param`, `@retval`
 - **Chinese language** for comments

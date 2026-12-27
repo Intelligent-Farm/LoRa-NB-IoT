@@ -782,6 +782,38 @@ if (-not $BuildOnly) {
     )
 }
 
+function Merge-CompileCommands {
+    $merged = New-Object System.Collections.Generic.List[object]
+    $seenFiles = @{}
+
+    foreach ($tName in $TargetMap.Keys) {
+        $ccPath = Join-Path $ProjectRoot "$OutDirRoot\$tName\compile_commands.json"
+        if (-not (Test-Path -LiteralPath $ccPath)) { continue }
+        try {
+            $entries = Get-Content -Raw -Encoding UTF8 $ccPath | ConvertFrom-Json
+            foreach ($entry in @($entries)) {
+                if ($entry -and $entry.file) {
+                    $fileKey = [string]$entry.file
+                    if (-not $seenFiles.ContainsKey($fileKey)) {
+                        $seenFiles[$fileKey] = $true
+                        $merged.Add($entry)
+                    }
+                }
+            }
+        } catch {}
+    }
+
+    if ($merged.Count -gt 0) {
+        $outDirAbs = Join-Path $ProjectRoot $OutDirRoot
+        if (-not (Test-Path -LiteralPath $outDirAbs)) {
+            New-Item -ItemType Directory -Force -Path $outDirAbs | Out-Null
+        }
+        $mergedPath = Join-Path $outDirAbs 'compile_commands.json'
+        $jsonText = ConvertTo-Json -InputObject $merged.ToArray() -Depth 6 -Compress
+        [System.IO.File]::WriteAllText($mergedPath, $jsonText, (New-Object System.Text.UTF8Encoding($false)))
+    }
+}
+
 $targetsToRun = if ($Target -eq 'all') { @($TargetMap.Keys) } else { @($Target) }
 
 foreach ($t in $targetsToRun) {
@@ -791,6 +823,10 @@ foreach ($t in $targetsToRun) {
     if (-not $BuildOnly) {
         Invoke-FlashTarget -Name $t -OpenOcdExe $openOcdExe
     }
+}
+
+if (-not $NoBuild) {
+    Merge-CompileCommands
 }
 
 Write-Host ""

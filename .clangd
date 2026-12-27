@@ -80,6 +80,6 @@ CompileFlags:
     - -Otime
     - --no-multibyte-chars
     - --multibyte-chars
-  CompilationDatabase: ./build/node
+  CompilationDatabase: ./build
 Diagnostics:
   Suppress: "*"

@@ -13,7 +13,7 @@ USE_MDFILE_AS_MAINPAGE = README.md
 BUILTIN_STL_SUPPORT    = NO
 
 # 扫描全部自研 4 层源码、README 与注释规范（排除第三方库与字库点阵表）
-INPUT                  = README.md 注释风格规范.md bsp drivers services apps
+INPUT                  = README.md COMMENT_STYLE.md bsp drivers services apps
 INPUT_ENCODING         = UTF-8
 FILE_PATTERNS          = *.c *.h *.md
 RECURSIVE              = YES
