@@ -10,7 +10,6 @@
 #include "delay.h"
 #include "lora.h"
 #include "oled.h"
-#include "led.h"
 #include "transmission_types.h"
 #include "sensor_data.h"
 #include "sensor_protocol.h"

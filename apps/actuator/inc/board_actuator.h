@@ -1,7 +1,7 @@
 /**
  * @file    board_actuator.h
  * @brief   执行器节点（DEVICE_ACTUATOR）板级硬件引脚、外设接口与 NVIC 中断优先级总表
- * @note    第三块板卡到位后，在本文件下方补充继电器/风扇/水泵/补光灯/电磁阀引脚定义。
+ * @note    修改执行端任意硬件接线或外设编号时，仅需改动本文件。
  */
 #ifndef APP_BOARD_ACTUATOR_H
 #define APP_BOARD_ACTUATOR_H
@@ -107,7 +107,7 @@
     } while (0)
 #define BOARD_LORA_TIM_PRESCALER 7200U
 
-/* ==================== 执行器通道引脚（预留，硬件到位后分配） ==================== */
+/* ==================== 执行器通道引脚（预留） ==================== */
 /* 例如：BOARD_ACT_FAN / BOARD_ACT_PUMP / BOARD_ACT_LIGHT / BOARD_ACT_VALVE / BOARD_ACT_RELAY */
 
 /* ==================== NVIC 中断优先级规划（PriorityGroup_2） ==================== */

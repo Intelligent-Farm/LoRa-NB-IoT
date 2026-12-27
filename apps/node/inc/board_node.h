@@ -48,7 +48,7 @@
         RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOB, ENABLE); \
     } while (0)
 
-/* 板载 LED（PC13，低电平点亮；仅采集端用于指示与演示控制） */
+/* 板载 LED（PC13，低电平点亮；状态指示） */
 #define BOARD_LED_GPIO_PORT GPIOC
 #define BOARD_LED_GPIO_PIN  GPIO_Pin_13
 #define BOARD_LED_GPIO_CLK_ENABLE()                           \

@@ -7,32 +7,34 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 This is an STM32F103C8T6-based agricultural monitoring system using LoRa for inter-node communication and NB-IoT for cloud data transmission. The codebase uses a **standard 5-layer embedded architecture** (`third_party` -> `bsp` -> `drivers` -> `services` -> `apps`):
 
 - **`third_party/` (L1)**: Vendor libraries (`cmsis` startup/system clock + `stm32f10x_stdperiph`).
-- **`bsp/` (L2)**: On-chip STM32 peripheral drivers (`adc`, `delay`, `hi2c` with timeouts & 9-clock recovery, `iwdg`, `si2c`, `sys`, `uart`).
+- **`bsp/` (L2)**: On-chip STM32 peripheral drivers (`adc`, `delay`, `hi2c` with timeouts & 9-clock recovery, `iwdg`, `si2c`, `spi`, `sys`, `uart`).
 - **`drivers/` (L3)**: External device & communication drivers:
   - `hmi/`: Shared human-machine interface (`buzzer`, `key`, `led`, `oled`).
   - `sensors/`: Node-only 5 sensor drivers (`bh1750`, `jw01`, `ph4052`, `sh393`, `sht30`).
-  - `actuators/`: Reserved placeholder for upcoming actuator peripheral drivers.
+  - `storage/`: Gateway-only SPI NOR Flash driver (`w25q64`).
+  - `actuators/`: Reserved placeholder for upcoming actuator peripheral drivers (`TB6612FNG`, `SG90`, relays).
   - `comm/`: Communication modules (`lora` shared, `nbiot` gateway-only).
-- **`services/` (L4)**: Shared middleware/services (`protocol`, `transport`, `ui/display`, `system`).
+- **`services/` (L4)**: Shared middleware/services (`protocol`, `storage/offline_queue`, `transport`, `ui/display`, `system`).
 - **`apps/` (L5)**: Strictly symmetric per-role applications (`inc/` + `src/` only):
-  - `apps/node/` (`DEVICE_NODE`): Sensor collection node (`main_node`, `acquisition`, `control_node`, `display_node`).
+  - `apps/node/` (`DEVICE_NODE`): Sensor collection node (`main_node`, `acquisition`, `display_node`).
   - `apps/gateway/` (`DEVICE_GATEWAY`): Gateway (`main_gateway`, `transmission`, `storage`, `control_gateway`, `display_gateway`).
-  - `apps/actuator/` (`DEVICE_ACTUATOR`, reserved skeleton): Upcoming third STM32 + LoRa command actuator board (`main_actuator`, `control_actuator`, `display_actuator`, excluded from `node` and `gateway` builds; LoRa directed mode `LORA_TMODE_DT` is deferred to Step 2).
+  - `apps/actuator/` (`DEVICE_ACTUATOR`): Independent command actuator board (`main_actuator`, `control_actuator`, `display_actuator`; Fail-Safe when LoRa is absent, ready for 3rd LoRa & `drivers/actuators/` integration).
 
 ## Build and Flash
 
-The project uses Embedded IDE (EIDE) with Keil AC5 toolchain and supports simultaneous dual ST-Link flashing via `flash.ps1`:
+The project uses Embedded IDE (EIDE) with Keil AC5 toolchain and supports simultaneous triple ST-Link flashing via `flash.ps1`:
 
-- **Build only (both targets)**: `.\flash.ps1 all -BuildOnly` (add `-Clean` for a clean rebuild)
+- **Build only (all 3 targets)**: `.\flash.ps1 all -BuildOnly` (add `-Clean` for a clean rebuild)
 - **Sync `.eide/eide.yml` from `flash.ps1`**: `.\flash.ps1 -SyncEide`
 - **Build & flash node**: `.\flash.ps1 node` (uses `.eide/stlink-node.cfg`, expects `Cortex-M3 r2p0`)
 - **Build & flash gateway**: `.\flash.ps1 gateway` (uses `.eide/stlink-gateway.cfg`, expects `Cortex-M3 r1p1`)
-- **Build & flash both**: `.\flash.ps1 all`
-- **Host unit tests (GCC)**: `.\tests\run_tests.ps1` (tests `lora_protocol`, `nbiot_protocol`, `sensor_protocol`, `control_protocol`, and mock-UART `lora.c` / `nbiot.c` drivers)
-- **EIDE targets**: Switch between `node` and `gateway` targets in VSCode EIDE (`.eide/eide.yml`); outputs `build/<target>/IntelligentFarm.hex` and `build/<target>/IntelligentFarm.axf`.
+- **Build & flash actuator**: `.\flash.ps1 actuator` (uses `.eide/stlink-actuator.cfg`, `CPUTAPID 0x2ba01477`, expects `Cortex-M3 r2p1`)
+- **Build & flash all**: `.\flash.ps1 all`
+- **Host unit tests (GCC)**: `.\tests\run_tests.ps1` (tests `lora_protocol`, `nbiot_protocol`, `sensor_protocol`, `control_protocol`, `offline_queue`, mock-UART `lora.c`/`nbiot.c`, and mock sensors)
+- **EIDE targets**: Switch between `node`, `gateway`, and `actuator` targets in VSCode EIDE (`.eide/eide.yml`); outputs `build/<target>/IntelligentFarm.hex` and `build/<target>/IntelligentFarm.axf`.
 - **Clean Keil artifacts**: Run `清理.cmd`
 
-Each target scans the 5 top-level source layers (`third_party`, `bsp`, `drivers`, `services`, `apps`) and excludes the other roles' apps/drivers/transport/BSP/StdPeriph modules (as well as `apps/actuator/`, `drivers/actuators/`, and unused StdPeriph modules).
+Each target scans the 5 top-level source layers (`third_party`, `bsp`, `drivers`, `services`, `apps`) and excludes the other roles' apps/drivers/transport/BSP/StdPeriph modules (as well as `drivers/actuators/` and unused StdPeriph modules).
 
 ## Directory Structure
 
@@ -41,25 +43,27 @@ LoRa-NB-IoT/
 ├── third_party/              # L1: Vendor libs
 │   ├── cmsis/                # startup_stm32f10x_md.s, system_stm32f10x.c/h
 │   └── stm32f10x_stdperiph/  # inc/, src/
-├── bsp/                      # L2: On-chip STM32 BSP (adc, delay, hi2c, iwdg, si2c, sys, uart)
+├── bsp/                      # L2: On-chip STM32 BSP (adc, delay, hi2c, iwdg, si2c, spi, sys, uart)
 ├── drivers/                  # L3: External device & comm drivers
 │   ├── hmi/                  # buzzer, key, led, oled
 │   ├── sensors/              # bh1750, jw01, ph4052, sh393, sht30 (node only)
+│   ├── storage/              # w25q64 (gateway only)
 │   ├── actuators/            # Reserved for future actuator drivers
 │   └── comm/
 │       ├── lora/             # lora_types.h, lora_protocol.c/h, lora.c/h, lora_usart.c/h
 │       └── nbiot/            # nbiot_types.h, nbiot_protocol.c/h, nbiot.c/h, nbiot_usart.c/h (gateway only)
-├── services/                 # L4: Protocols, transport & shared framework
+├── services/                 # L4: Protocols, storage, transport & shared framework
 │   ├── protocol/             # sensor_data.h, sensor_protocol.c/h, control_data.h, control_protocol.c/h
+│   ├── storage/              # offline_queue.c/h (gateway only)
 │   ├── transport/            # transmission_types.h, lora_transmission.c/h, nbiot_transmission.c/h
 │   ├── ui/                   # display.c/h (shared OLED base & env/soil pages)
 │   └── system/               # system_init.c/h, board_config.h, app_config.h, stm32f10x_it.c/h, stm32f10x_conf.h
 ├── apps/                     # L5: Symmetric per-role applications (inc/ + src/ only, each with board_<role>.h)
-│   ├── node/                 # board_node.h, main_node, acquisition, control_node, display_node
+│   ├── node/                 # board_node.h, main_node, acquisition, display_node
 │   ├── gateway/              # board_gateway.h, main_gateway, transmission, storage, control_gateway, display_gateway
-│   └── actuator/             # board_actuator.h, main_actuator, control_actuator, display_actuator (reserved skeleton)
-├── .eide/                    # EIDE project config & ST-Link serial configs
-├── flash.ps1                 # Single source of truth for build, -SyncEide & dual ST-Link flash
+│   └── actuator/             # board_actuator.h, main_actuator, control_actuator, display_actuator
+├── .eide/                    # EIDE project config & triple ST-Link serial configs
+├── flash.ps1                 # Single source of truth for build, -SyncEide & triple ST-Link flash
 └── 清理.cmd                   # Local build/IDE cache cleanup script
 ```
 
@@ -74,7 +78,7 @@ LoRa-NB-IoT/
    - Gateway-only; publishes sensor JSON to `farm/sensor/collect` and control ACK JSON to `farm/control/ack`, subscribes to `farm/control/set`, supports `transmission_nbiot_maintain()` auto-reconnect and throttled CSQ queries.
 4. **Control & ACK Closed Loop**:
    - Gateway (`apps/gateway/src/control_gateway.c`): forwards MQTT control commands over LoRa and flushes queued LoRa ACKs to `farm/control/ack` with `TRANS_BUSY` retry.
-   - Node (`apps/node/src/control_node.c`) / Actuator (`apps/actuator/src/control_actuator.c`): executes LoRa control commands and replies with `{"ack":1,"device":"...","state":0|1,"ok":0|1}` over LoRa (with `TRANS_BUSY` retry).
+   - Actuator (`apps/actuator/src/control_actuator.c`): executes LoRa control commands and replies with `{"ack":1,"device":"...","state":0|1,"ok":0|1}` over LoRa (with `TRANS_BUSY` retry).
 5. **Watchdog (`bsp/iwdg/iwdg.c`)**:
    - 12s IWDG initialized in `system_common_init()`, fed in all main loops and bounded protocol wait loops (never inside infinite hangs).
 5. **Display (`services/ui/display.c` + per-role `display_<role>.c`)**:
@@ -96,7 +100,7 @@ Control JSON:
 ## Hardware Constraints
 
 - LoRa AUX: PA8, LoRa MD0: PB15
-- PC13 is onboard LED on `node`, but powers NB-IoT module on `gateway` (never call `led_set()` in gateway loop).
+- PC13 is onboard LED on `node`/`actuator`, but powers NB-IoT module on `gateway` (never call `led_set()` in gateway loop).
 - Main loops use `__WFI()` for power savings; SysTick 1ms ISR latches key events via `key_tick_1ms()`.
 
 ## Code Style

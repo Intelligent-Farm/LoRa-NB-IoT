@@ -1,14 +1,69 @@
 /**
  * @file    control_actuator.c
- * @brief   执行器节点（DEVICE_ACTUATOR）下行控制执行与 LoRa ACK 回执上报骨架实现
+ * @brief   执行器节点（DEVICE_ACTUATOR）下行控制执行与 LoRa ACK 回执上报实现
  */
 #include "control_actuator.h"
-#include "led.h"
+#include <stddef.h>
+#include <string.h>
 #include "lora_transmission.h"
+
+/**
+ * @brief  执行器节点本地缓存的各通道开关状态与指令计数
+ */
+static actuator_display_status_t s_actuator_state = {0};
 
 void control_actuator_init(void)
 {
-    /* TODO(Step 2): 初始化继电器/水泵/风扇/补光灯/电磁阀对应 GPIO */
+    memset(&s_actuator_state, 0, sizeof(s_actuator_state));
+    /* 待外设硬件到位后，在此初始化风扇/水泵/补光灯/电磁阀/继电器底层驱动 */
+}
+
+uint8_t control_actuator_apply(control_device_t device, control_state_t state)
+{
+    uint8_t on = (state == CONTROL_STATE_ON) ? 1U : 0U;
+
+    switch (device)
+    {
+    case CONTROL_DEVICE_FAN:
+        s_actuator_state.fan_on = on;
+        break;
+
+    case CONTROL_DEVICE_PUMP:
+        s_actuator_state.pump_on = on;
+        break;
+
+    case CONTROL_DEVICE_LIGHT:
+        s_actuator_state.light_on = on;
+        break;
+
+    case CONTROL_DEVICE_VALVE:
+        s_actuator_state.valve_on = on;
+        break;
+
+    case CONTROL_DEVICE_RELAY:
+        s_actuator_state.relay_on = on;
+        break;
+
+    default:
+        return 0U;
+    }
+
+    return 1U;
+}
+
+void control_actuator_get_status(actuator_display_status_t *out_status)
+{
+    if (out_status == NULL)
+    {
+        return;
+    }
+
+    out_status->fan_on = s_actuator_state.fan_on;
+    out_status->pump_on = s_actuator_state.pump_on;
+    out_status->light_on = s_actuator_state.light_on;
+    out_status->valve_on = s_actuator_state.valve_on;
+    out_status->relay_on = s_actuator_state.relay_on;
+    out_status->cmd_count = s_actuator_state.cmd_count;
 }
 
 uint8_t control_actuator_poll(void)
@@ -25,26 +80,15 @@ uint8_t control_actuator_poll(void)
         s_pending_ack.device = command.device;
         s_pending_ack.state = command.state;
 
-        switch (command.device)
+        if (control_actuator_apply(command.device, command.state))
         {
-        case CONTROL_DEVICE_FAN:
-            /* 占位演示：后续替换为真实风扇控制引脚 */
-            led_set(command.state == CONTROL_STATE_ON);
+            s_actuator_state.cmd_count++;
             s_pending_ack.ok = 1U;
-            break;
-
-        case CONTROL_DEVICE_PUMP:
-        case CONTROL_DEVICE_LIGHT:
-        case CONTROL_DEVICE_VALVE:
-        case CONTROL_DEVICE_RELAY:
-            /* TODO(Step 2): 接入各路实际执行器 GPIO 输出 */
-            s_pending_ack.ok = 1U;
-            break;
-
-        default:
+        }
+        else
+        {
             s_pending_ack.ok = 0U;
             result = TRANS_ERROR;
-            break;
         }
         s_has_pending_ack = 1U;
     }

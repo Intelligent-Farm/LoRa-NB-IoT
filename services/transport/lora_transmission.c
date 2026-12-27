@@ -238,7 +238,8 @@ static uint8_t lora_startup(uint32_t baudrate)
         oled_set_cursor(&oled, 30, 25);
         oled_draw_string(&oled, "LoRa err!");
         oled_send_buffer(&oled);
-        led0_toggle();
+        delay_ms(500);
+        iwdg_feed();
         return ret;
     }
 

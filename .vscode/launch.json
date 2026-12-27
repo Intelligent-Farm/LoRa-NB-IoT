@@ -40,6 +40,26 @@
                 "build/gateway/IntelligentFarm.axf"
             ],
             "svdFile": ".pack/Keil/STM32F1xx_DFP.2.2.0/SVD/STM32F103xx.svd"
+        },
+        {
+            "cwd": "${workspaceFolder}",
+            "type": "cortex-debug",
+            "request": "launch",
+            "name": "actuator: OpenOCD",
+            "servertype": "openocd",
+            "executable": "build/actuator/IntelligentFarm.axf",
+            "runToEntryPoint": "main",
+            "configFiles": [
+                ".eide/stlink-actuator.cfg",
+                "target/stm32f1x.cfg"
+            ],
+            "loadFiles": [
+                "build/actuator/IntelligentFarm.hex"
+            ],
+            "symbolFiles": [
+                "build/actuator/IntelligentFarm.axf"
+            ],
+            "svdFile": ".pack/Keil/STM32F1xx_DFP.2.2.0/SVD/STM32F103xx.svd"
         }
     ]
 }

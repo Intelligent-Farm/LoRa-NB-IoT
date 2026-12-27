@@ -37,6 +37,23 @@ int oled_hw_init(OLED_TypeDef *oled, OLED_InitTypeDef *oled_init_struct)
     // 给缓冲区所有字节赋初值0
     memset(oled->pBuffer, 0, OLED_SCREEN_COLS * OLED_SCREEN_PAGES * sizeof(uint8_t));
 
+    /* 先完成字体与画笔等内存默认字段初始化，保证无 OLED 裸板运行时绘制接口不会空指针解引用 */
+    oled->PenWidth = 1;               // 默认线宽1
+    oled->PenColor = PEN_COLOR_WHITE; // 默认白色画笔
+    oled->Brush = BRUSH_TRANSPARENT;  // 默认透明画刷
+
+    oled->CursorX = 0;
+    oled->CursorY = 0; // 光标默认在屏幕的左上角
+
+    oled->RefreshProgress = 0;
+
+    oled->TextRegionX = 0; // 默认关闭文本框功能
+    oled->TextRegionY = 0;
+    oled->TextRegionWidth = 0;
+    oled->TextRegionHeight = 0;
+
+    oled->Font = &default_font; // 使用默认字体，8*8点阵字体
+
     uint8_t arg;
 
     if (oled_send_command(oled, 0xae, 0, 0))
@@ -89,22 +106,6 @@ int oled_hw_init(OLED_TypeDef *oled, OLED_InitTypeDef *oled_init_struct)
 
     if (oled_send_command(oled, 0xaf, 0, 0))
         return -1; /* display on*/
-
-    oled->PenWidth = 1;               // 默认线宽1
-    oled->PenColor = PEN_COLOR_WHITE; // 默认白色画笔
-    oled->Brush = BRUSH_TRANSPARENT;  // 默认白色画刷
-
-    oled->CursorX = 0;
-    oled->CursorY = 0; // 光标默认在屏幕的左上角
-
-    oled->RefreshProgress = 0;
-
-    oled->TextRegionX = 0; // 默认关闭文本框功能
-    oled->TextRegionY = 0;
-    oled->TextRegionWidth = 0;
-    oled->TextRegionHeight = 0;
-
-    oled->Font = &default_font; // 使用默认字体，8*8点阵字体
 
     return 0;
 }

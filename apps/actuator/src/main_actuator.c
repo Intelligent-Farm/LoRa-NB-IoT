@@ -1,6 +1,8 @@
 /**
  * @file    main_actuator.c
- * @brief   执行器节点（DEVICE_ACTUATOR）主程序入口骨架
+ * @brief   执行器节点（DEVICE_ACTUATOR）主程序入口
+ * @note    LoRa 在线时轮询网关下行控制指令并回传 ACK；未接入 LoRa 时保持全部输出
+ *          安全关闭（Fail-Safe）并继续正常运行与喂狗。
  */
 #include "buzzer.h"
 #include "control_actuator.h"
@@ -22,16 +24,20 @@
 int main(void)
 {
     actuator_display_status_t act_status = {0};
+    uint8_t lora_online = 0U;
 
     system_common_init();
-
-    transmission_lora_init();
-    iwdg_feed();
     control_actuator_init();
-    buzzer_beep_scene(BUZZER_SCENE_OK, BUZZER_MODE_INTERMITTENT, BUZZER_RHYTHM_SLOW, 1000);
     iwdg_feed();
 
-    transmission_lora_flush_rx();
+    /* 探测并配置 LoRa；未接入模块时保持全部执行器安全关闭并继续运行 */
+    if (transmission_lora_init() == TRANS_OK)
+    {
+        lora_online = 1U;
+        buzzer_beep_scene(BUZZER_SCENE_OK, BUZZER_MODE_INTERMITTENT, BUZZER_RHYTHM_SLOW, 1000);
+        iwdg_feed();
+        transmission_lora_flush_rx();
+    }
 
     while (1)
     {
@@ -39,12 +45,16 @@ int main(void)
 
         iwdg_feed();
 
-        if (control_actuator_poll() == TRANS_ERROR)
+        if (lora_online)
         {
-            display_error("Control error");
+            if (control_actuator_poll() == TRANS_ERROR)
+            {
+                display_error("Control error");
+            }
         }
 
-        act_status.lora_ready = transmission_lora_is_ready();
+        control_actuator_get_status(&act_status);
+        act_status.lora_ready = lora_online ? transmission_lora_is_ready() : 0U;
         display_actuator_update(&act_status, key_val);
         __WFI();
     }

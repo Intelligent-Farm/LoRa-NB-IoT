@@ -1,9 +1,10 @@
 ﻿<#
 .SYNOPSIS
-    一键编译并按 ST-Link 序列号自动烧录 NODE / GATEWAY 固件（支持双 ST-Link 同时插在 USB 上）。
+    一键编译并按 ST-Link 序列号自动烧录 NODE / GATEWAY / ACTUATOR 固件（支持三 ST-Link 同时插在 USB 上）。
 .EXAMPLE
     .\flash.ps1 node
     .\flash.ps1 gateway
+    .\flash.ps1 actuator
     .\flash.ps1 all
     .\flash.ps1 node -NoBuild
     .\flash.ps1 all -BuildOnly
@@ -12,7 +13,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('node', 'gateway', 'all')]
+    [ValidateSet('node', 'gateway', 'actuator', 'all')]
     [string]$Target = 'all',
 
     [switch]$BuildOnly,
@@ -86,7 +87,6 @@ $CommonIncDirs = @(
 )
 
 $CommonExcludes = @(
-    'apps/actuator',
     'drivers/actuators',
     'third_party/stm32f10x_stdperiph/src/stm32f10x_bkp.c',
     'third_party/stm32f10x_stdperiph/src/stm32f10x_can.c',
@@ -116,6 +116,7 @@ $TargetMap = [ordered]@{
             'drivers/sensors/sht30'
         )
         Excludes    = @(
+            'apps/actuator',
             'apps/gateway',
             'bsp/spi',
             'drivers/comm/nbiot',
@@ -138,6 +139,7 @@ $TargetMap = [ordered]@{
             'services/storage'
         )
         Excludes    = @(
+            'apps/actuator',
             'apps/node',
             'drivers/sensors',
             'bsp/adc',
@@ -145,6 +147,31 @@ $TargetMap = [ordered]@{
             'third_party/stm32f10x_stdperiph/src/stm32f10x_adc.c',
             'third_party/stm32f10x_stdperiph/src/stm32f10x_dma.c',
             'third_party/stm32f10x_stdperiph/src/stm32f10x_i2c.c'
+        )
+    }
+    actuator = [ordered]@{
+        Macro       = 'DEVICE_ACTUATOR'
+        Cfg         = '.eide/stlink-actuator.cfg'
+        ProbeLabel  = 'ST-Link V2J29S7 (SN: 330042000600004C5251574E)'
+        ExpectedCpu = 'Cortex-M3 r2p1'
+        IncDirs     = @(
+            'apps/actuator/inc'
+        )
+        Excludes    = @(
+            'apps/node',
+            'apps/gateway',
+            'bsp/adc',
+            'bsp/hi2c',
+            'bsp/spi',
+            'drivers/sensors',
+            'drivers/comm/nbiot',
+            'drivers/storage',
+            'services/storage',
+            'services/transport/nbiot_transmission.c',
+            'third_party/stm32f10x_stdperiph/src/stm32f10x_adc.c',
+            'third_party/stm32f10x_stdperiph/src/stm32f10x_dma.c',
+            'third_party/stm32f10x_stdperiph/src/stm32f10x_i2c.c',
+            'third_party/stm32f10x_stdperiph/src/stm32f10x_spi.c'
         )
     }
 }

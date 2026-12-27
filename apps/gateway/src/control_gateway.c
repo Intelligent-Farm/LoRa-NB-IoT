@@ -10,11 +10,11 @@
 #define CONTROL_LORA_RETRY_TIMEOUT_MS 1200U /**< LoRa 下行控制帧未收到节点 ACK 时的重传间隔（毫秒） */
 #define CONTROL_LORA_MAX_RETRIES      2U    /**< LoRa 下行控制帧最大自动重传次数 */
 
-static control_ack_t s_pending_ack;
-static uint8_t s_has_pending_ack = 0U;
-static control_cmd_t s_inflight_cmd;
-static uint8_t s_inflight_retries_left = 0U;
-static uint32_t s_inflight_sent_ms = 0U;
+static control_ack_t s_pending_ack;       /**< 待上报云端的控制执行回执缓存 */
+static uint8_t s_has_pending_ack = 0U;    /**< 是否存在待上报的控制回执（1：待发） */
+static control_cmd_t s_inflight_cmd;      /**< 已下发但尚未收到 ACK 的在途控制指令 */
+static uint8_t s_inflight_retries_left = 0U; /**< 在途控制指令剩余 LoRa 重传次数 */
+static uint32_t s_inflight_sent_ms = 0U;  /**< 最近一次下发在途指令的系统时间戳（毫秒） */
 
 void control_gateway_enqueue_ack(const control_ack_t *ack)
 {
@@ -44,7 +44,7 @@ uint8_t control_gateway_poll(void)
     uint8_t result = TRANS_OK;
     uint8_t i;
 
-    /* 1. 接收云端下行控制指令：每次最多处理 4 条，单风扇演示只保留最新目标状态 */
+    /* 1. 接收云端下行控制指令：每次最多处理 4 条，保留最新目标状态 */
     for (i = 0U; i < 4U; i++)
     {
         status = transmission_nbiot_receive_control(&incoming);

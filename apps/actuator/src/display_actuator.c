@@ -1,14 +1,14 @@
 /**
  * @file    display_actuator.c
- * @brief   执行器节点（DEVICE_ACTUATOR）专属 OLED 显示骨架实现
+ * @brief   执行器节点（DEVICE_ACTUATOR）专属 OLED 显示实现
  */
 #include "display_actuator.h"
 #include <string.h>
 
-static actuator_display_status_t s_last_status = {0};
-static actuator_display_page_t s_last_page = ACTUATOR_PAGE_LINK;
-static actuator_display_page_t s_current_page = ACTUATOR_PAGE_STATE;
-static uint8_t s_first_call = 1U;
+static actuator_display_status_t s_last_status = {0};                /**< 上次已刷新的执行器状态快照 */
+static actuator_display_page_t s_last_page = ACTUATOR_PAGE_LINK;     /**< 上次已显示的页面编号 */
+static actuator_display_page_t s_current_page = ACTUATOR_PAGE_STATE; /**< 当前激活的执行器显示页 */
+static uint8_t s_first_call = 1U;                                    /**< 首次刷新标志（1：强制首次重绘） */
 
 void display_actuator_update(const actuator_display_status_t *status, uint8_t key_value)
 {

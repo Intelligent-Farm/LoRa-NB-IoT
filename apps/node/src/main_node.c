@@ -5,7 +5,6 @@
 #include "acquisition.h"
 #include "app_config.h"
 #include "buzzer.h"
-#include "control_node.h"
 #include "delay.h"
 #include "display_node.h"
 #include "iwdg.h"
@@ -44,7 +43,7 @@ int main(void)
     buzzer_beep_scene(BUZZER_SCENE_OK, BUZZER_MODE_INTERMITTENT, BUZZER_RHYTHM_SLOW, 1000);
     iwdg_feed();
 
-    /* 清空启动/传感器初始化期间串口残留的 AT 应答或半帧，避免开机误报 Control error */
+    /* 清空启动/传感器初始化期间串口残留的 AT 应答或半帧 */
     transmission_lora_flush_rx();
 
     while (1)
@@ -55,13 +54,13 @@ int main(void)
         /* 0. 主循环喂狗 */
         iwdg_feed();
 
-        /* 1. 优先处理下行控制指令并回传 ACK；仅采集端操作 PC13 LED */
-        if (control_node_poll() == TRANS_ERROR)
+        /* 透明传输广播场景下静默丢弃旁听到的控制帧或回执帧，保持串口接收缓冲干净 */
+        if (lora_uart_rx_get_frame() != NULL)
         {
-            display_error("Control error");
+            lora_uart_rx_restart();
         }
 
-        /* 2. 定时采集传感器数据（单路容错：全成功或部分成功均保持有效上报） */
+        /* 1. 定时采集传感器数据（单路容错：全成功或部分成功均保持有效上报） */
         if (sys_uptime_ms - last_collect_ms >= COLLECT_INTERVAL_MS)
         {
             uint8_t acq_ret;
@@ -78,7 +77,7 @@ int main(void)
             }
         }
 
-        /* 3. 定时通过 LoRa 发射数据 */
+        /* 2. 定时通过 LoRa 发射数据 */
         if (sys_uptime_ms - last_send_ms >= SEND_INTERVAL_MS)
         {
             last_send_ms = sys_uptime_ms;
@@ -99,7 +98,7 @@ int main(void)
             }
         }
 
-        /* 4. 更新采集端专属 OLED UI 显示（展示健康传感器路数，不含 NB-IoT 信息） */
+        /* 3. 更新采集端专属 OLED UI 显示（展示健康传感器路数，不含 NB-IoT 信息） */
         node_status.lora_ready = transmission_lora_is_ready();
         node_status.sensor_valid = local_data.data_valid;
         node_status.sensor_healthy_cnt = acquisition_get_healthy_count();

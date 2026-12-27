@@ -1,6 +1,6 @@
 /**
  * @file    display_actuator.h
- * @brief   执行器节点（DEVICE_ACTUATOR）专属 OLED 多页显示接口骨架
+ * @brief   执行器节点（DEVICE_ACTUATOR）专属 OLED 多页显示接口
  */
 #ifndef APP_DISPLAY_ACTUATOR_H
 #define APP_DISPLAY_ACTUATOR_H

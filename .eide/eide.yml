@@ -18,6 +18,193 @@ outDir: build
 miscInfo:
   uid: 113430a8c000083ac72f7325ae701a99
 targets:
+  actuator:
+    cppPreprocessAttrs:
+      defineList:
+        - STM32F10X_MD
+        - DEVICE_ACTUATOR
+      incList:
+        - .
+        - .cmsis/include
+        - RTE/_default
+        - third_party/cmsis
+        - third_party/stm32f10x_stdperiph/inc
+        - bsp/adc
+        - bsp/delay
+        - bsp/hi2c
+        - bsp/iwdg
+        - bsp/si2c
+        - bsp/sys
+        - bsp/uart
+        - drivers/hmi/buzzer
+        - drivers/hmi/key
+        - drivers/hmi/led
+        - drivers/hmi/oled
+        - drivers/comm/lora
+        - services/protocol
+        - services/transport
+        - services/ui
+        - services/system
+        - apps/actuator/inc
+      libList: []
+    excludeList:
+      - drivers/actuators
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_bkp.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_can.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_cec.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_crc.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_dac.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_dbgmcu.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_exti.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_fsmc.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_rtc.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_sdio.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_wwdg.c
+      - apps/node
+      - apps/gateway
+      - bsp/adc
+      - bsp/hi2c
+      - bsp/spi
+      - drivers/sensors
+      - drivers/comm/nbiot
+      - drivers/storage
+      - services/storage
+      - services/transport/nbiot_transmission.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_adc.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_dma.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_i2c.c
+      - third_party/stm32f10x_stdperiph/src/stm32f10x_spi.c
+    settings:
+      debugger: cortex-debug
+    toolchain: AC5
+    toolchainConfigMap:
+      AC5:
+        archExtensions: ""
+        cpuType: Cortex-M3
+        floatingPointHardware: none
+        options:
+          version: 4
+          afterBuildTasks: []
+          asm-compiler: {}
+          beforeBuildTasks: []
+          c/cpp-compiler:
+            CXX_FLAGS: --no-multibyte-chars
+            C_FLAGS: --no-multibyte-chars
+            c99-mode: true
+            gnu-extensions: true
+            one-elf-section-per-function: true
+            optimization: level-0
+            warnings: all-warnings
+          global:
+            output-debug-info: enable
+            use-microLIB: true
+          linker:
+            $outputTaskExcludes:
+              - .bin
+            output-format: elf
+            ro-base: "0x08000000"
+            rw-base: "0x20000000"
+        scatterFilePath: ""
+        storageLayout:
+          RAM:
+            - id: 1
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: RAM
+            - id: 2
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: RAM
+            - id: 3
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: RAM
+            - id: 1
+              isChecked: true
+              mem:
+                size: "0x5000"
+                startAddr: "0x20000000"
+              noInit: false
+              tag: IRAM
+            - id: 2
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: IRAM
+          ROM:
+            - id: 1
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: ROM
+            - id: 2
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: ROM
+            - id: 3
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: ROM
+            - id: 1
+              isChecked: true
+              isStartup: true
+              mem:
+                size: "0x10000"
+                startAddr: "0x8000000"
+              tag: IROM
+            - id: 2
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: IROM
+        useCustomScatterFile: false
+    uploadConfigMap:
+      JLink:
+        baseAddr: ""
+        bin: ""
+        cpuInfo:
+          cpuName: "null"
+          vendor: "null"
+        otherCmds: ""
+        proType: 1
+        speed: 8000
+      OpenOCD:
+        baseAddr: "0x08000000"
+        bin: ""
+        interface: ${workspaceFolder}/.eide/stlink-actuator
+        target: stm32f1x
+      STLink:
+        address: "0x08000000"
+        bin: ""
+        elFile: None
+        optionBytes: .eide/actuator.st.option.bytes.ini
+        otherCmds: ""
+        proType: SWD
+        resetMode: default
+        runAfterProgram: true
+        speed: 4000
+    uploader: OpenOCD
   gateway:
     cppPreprocessAttrs:
       defineList:
@@ -52,7 +239,6 @@ targets:
         - services/storage
       libList: []
     excludeList:
-      - apps/actuator
       - drivers/actuators
       - third_party/stm32f10x_stdperiph/src/stm32f10x_bkp.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_can.c
@@ -65,6 +251,7 @@ targets:
       - third_party/stm32f10x_stdperiph/src/stm32f10x_rtc.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_sdio.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_wwdg.c
+      - apps/actuator
       - apps/node
       - drivers/sensors
       - bsp/adc
@@ -238,7 +425,6 @@ targets:
         - drivers/sensors/sht30
       libList: []
     excludeList:
-      - apps/actuator
       - drivers/actuators
       - third_party/stm32f10x_stdperiph/src/stm32f10x_bkp.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_can.c
@@ -251,6 +437,7 @@ targets:
       - third_party/stm32f10x_stdperiph/src/stm32f10x_rtc.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_sdio.c
       - third_party/stm32f10x_stdperiph/src/stm32f10x_wwdg.c
+      - apps/actuator
       - apps/gateway
       - bsp/spi
       - drivers/comm/nbiot

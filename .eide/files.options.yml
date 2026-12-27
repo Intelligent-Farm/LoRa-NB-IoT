@@ -21,3 +21,6 @@ options:
     gateway:
         files: {}
         virtualPathFiles: {}
+    actuator:
+        files: {}
+        virtualPathFiles: {}
