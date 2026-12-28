@@ -16,9 +16,10 @@ typedef struct {
     uint8_t fan_on;     /**< 风扇状态（0：OFF，1：ON） */
     uint8_t pump_on;    /**< 水泵状态（0：OFF，1：ON） */
     uint8_t light_on;   /**< 补光灯状态（0：OFF，1：ON） */
-    uint8_t valve_on;   /**< 电磁阀状态（0：OFF，1：ON） */
-    uint8_t relay_on;   /**< 继电器状态（0：OFF，1：ON） */
-    uint32_t cmd_count; /**< 成功执行的下行指令累计计数 */
+    uint8_t valve_on;       /**< 电磁阀状态（0：OFF，1：ON） */
+    uint8_t relay_on;       /**< 继电器状态（0：OFF，1：ON） */
+    uint8_t selected_index; /**< 当前旋钮选中的通道索引（0：Fan，1：Pump，2：Light，3：Valve，4：Relay） */
+    uint32_t cmd_count;     /**< 成功执行的指令累计计数 */
 } actuator_display_status_t;
 
 /**

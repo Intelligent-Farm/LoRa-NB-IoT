@@ -46,6 +46,7 @@ targets:
         - services/ui
         - services/system
         - apps/actuator/inc
+        - drivers/hmi/encoder
       libList: []
     excludeList:
       - drivers/actuators
@@ -253,6 +254,7 @@ targets:
       - third_party/stm32f10x_stdperiph/src/stm32f10x_wwdg.c
       - apps/actuator
       - apps/node
+      - drivers/hmi/encoder
       - drivers/sensors
       - bsp/adc
       - bsp/hi2c
@@ -441,6 +443,7 @@ targets:
       - apps/gateway
       - bsp/spi
       - drivers/comm/nbiot
+      - drivers/hmi/encoder
       - drivers/storage
       - services/storage
       - services/transport/nbiot_transmission.c

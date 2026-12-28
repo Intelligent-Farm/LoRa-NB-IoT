@@ -25,7 +25,16 @@ void control_actuator_init(void);
 uint8_t control_actuator_apply(control_device_t device, control_state_t state);
 
 /**
- * @brief  读取当前各路执行器开关状态与累计执行次数（不覆盖 out_status->lora_ready）
+ * @brief  本地翻转指定执行器通道开关状态，并按需排队上报回执同步云端
+ * @param[in] device   目标执行器设备枚举（风扇/水泵/补光灯/电磁阀/继电器）
+ * @param[in] sync_ack 是否排队发送 LoRa 回执以同步网关与云端（1：同步，0：仅本地）
+ * @retval 1 设备通道合法且已翻转
+ * @retval 0 设备通道不受支持
+ */
+uint8_t control_actuator_toggle_local(control_device_t device, uint8_t sync_ack);
+
+/**
+ * @brief  读取当前各路执行器开关状态与累计执行次数（不覆盖 out_status->lora_ready 与 selected_index）
  * @param[out] out_status 执行器显示状态结构体输出指针
  */
 void control_actuator_get_status(actuator_display_status_t *out_status);

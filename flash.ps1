@@ -120,6 +120,7 @@ $TargetMap = [ordered]@{
             'apps/gateway',
             'bsp/spi',
             'drivers/comm/nbiot',
+            'drivers/hmi/encoder',
             'drivers/storage',
             'services/storage',
             'services/transport/nbiot_transmission.c',
@@ -141,6 +142,7 @@ $TargetMap = [ordered]@{
         Excludes    = @(
             'apps/actuator',
             'apps/node',
+            'drivers/hmi/encoder',
             'drivers/sensors',
             'bsp/adc',
             'bsp/hi2c',
@@ -155,7 +157,8 @@ $TargetMap = [ordered]@{
         ProbeLabel  = 'ST-Link V2J29S7 (SN: 330042000600004C5251574E)'
         ExpectedCpu = 'Cortex-M3 r2p1'
         IncDirs     = @(
-            'apps/actuator/inc'
+            'apps/actuator/inc',
+            'drivers/hmi/encoder'
         )
         Excludes    = @(
             'apps/node',

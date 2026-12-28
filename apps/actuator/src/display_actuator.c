@@ -54,15 +54,21 @@ void display_actuator_update(const actuator_display_status_t *status, uint8_t ke
         if (status != NULL)
         {
             oled_set_cursor(&oled, 0, 32);
-            oled_printf(&oled, "Fan:%s Pump:%s",
+            oled_printf(&oled, "%cFan:%s %cPmp:%s",
+                        (status->selected_index == 0U) ? '>' : ' ',
                         status->fan_on ? "ON " : "OFF",
-                        status->pump_on ? "ON" : "OFF");
+                        (status->selected_index == 1U) ? '>' : ' ',
+                        status->pump_on ? "ON " : "OFF");
             oled_set_cursor(&oled, 0, 46);
-            oled_printf(&oled, "Lgt:%s Vlv:%s",
+            oled_printf(&oled, "%cLgt:%s %cVlv:%s",
+                        (status->selected_index == 2U) ? '>' : ' ',
                         status->light_on ? "ON " : "OFF",
-                        status->valve_on ? "ON" : "OFF");
+                        (status->selected_index == 3U) ? '>' : ' ',
+                        status->valve_on ? "ON " : "OFF");
             oled_set_cursor(&oled, 0, 60);
-            oled_printf(&oled, "Relay: %s", status->relay_on ? "ON" : "OFF");
+            oled_printf(&oled, "%cRly:%s",
+                        (status->selected_index == 4U) ? '>' : ' ',
+                        status->relay_on ? "ON " : "OFF");
         }
         else
         {

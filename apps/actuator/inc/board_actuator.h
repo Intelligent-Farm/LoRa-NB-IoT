@@ -107,6 +107,26 @@
     } while (0)
 #define BOARD_LORA_TIM_PRESCALER 7200U
 
+/* ==================== 旋转编码器（EC11：TIM4 硬件正交解码，A=PB6 / B=PB7） ==================== */
+
+#define BOARD_ENCODER_A_GPIO_PORT   GPIOB
+#define BOARD_ENCODER_A_GPIO_PIN    GPIO_Pin_6
+#define BOARD_ENCODER_B_GPIO_PORT   GPIOB
+#define BOARD_ENCODER_B_GPIO_PIN    GPIO_Pin_7
+#define BOARD_ENCODER_GPIO_CLK_ENABLE()                       \
+    do {                                                      \
+        RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOB, ENABLE); \
+    } while (0)
+
+#define BOARD_ENCODER_TIM_INTERFACE TIM4
+#define BOARD_ENCODER_TIM_CLK_ENABLE()                       \
+    do {                                                     \
+        RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM4, ENABLE); \
+    } while (0)
+
+/**< TI12 四倍频模式下每格定位（Detent）对应的硬件计数增量（20 定位 EC11 为 4，30 定位可改为 2） */
+#define BOARD_ENCODER_COUNTS_PER_DETENT 4
+
 /* ==================== 执行器通道引脚（预留） ==================== */
 /* 例如：BOARD_ACT_FAN / BOARD_ACT_PUMP / BOARD_ACT_LIGHT / BOARD_ACT_VALVE / BOARD_ACT_RELAY */
 
