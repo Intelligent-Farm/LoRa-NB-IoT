@@ -52,7 +52,7 @@ uint8_t control_gateway_poll(void)
         {
             break;
         }
-        if (status != TRANS_RECV_OK || incoming.device != CONTROL_DEVICE_FAN)
+        if (status != TRANS_RECV_OK || incoming.device == CONTROL_DEVICE_UNKNOWN)
         {
             result = TRANS_ERROR;
             continue;

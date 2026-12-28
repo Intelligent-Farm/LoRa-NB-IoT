@@ -102,8 +102,12 @@ int main(void)
         }
         else if (lora_recv_status == TRANS_RECV_ACK)
         {
-            /* 收到远端控制执行回执 ACK，入队并通过 NB-IoT 回传至云端 farm/control/ack */
+            /* 收到远端控制执行回执 ACK，立即优先通过 NB-IoT 回传云端，再触发蜂鸣与 OLED 刷新 */
             control_gateway_enqueue_ack(&control_ack);
+            if (control_gateway_poll() == TRANS_ERROR)
+            {
+                display_error("Control error");
+            }
             buzzer_beep_scene(BUZZER_SCENE_CLICK, BUZZER_MODE_CONTINUOUS, BUZZER_RHYTHM_NONE, 80);
             display_gateway_update(&display_data, &comm_status, key_val);
         }

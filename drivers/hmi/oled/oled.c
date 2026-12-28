@@ -3,6 +3,8 @@
  * @brief   0.96 寸 SSD1306 OLED 显示屏图形绘制与字符渲染驱动实现
  */
 #include "oled.h"
+#include "delay.h"
+#include "iwdg.h"
 #include "oled_default_font.h"
 
 static int oled_send_command(OLED_TypeDef *oled, const uint8_t cmd, const uint8_t *arg, uint16_t size);
@@ -24,15 +26,16 @@ int oled_hw_init(OLED_TypeDef *oled, OLED_InitTypeDef *oled_init_struct)
 {
     oled->i2c_write_cb = oled_init_struct->i2c_write_cb;
 
-    // 给缓冲区分配空间
-    oled->pBuffer = (uint8_t *)malloc(OLED_SCREEN_COLS * OLED_SCREEN_PAGES * sizeof(uint8_t) + 1);
-
+    // 给缓冲区分配空间（支持失败重试时复用既有显存，避免重复 malloc 泄漏）
     if (oled->pBuffer == 0)
     {
-        return -2;
+        oled->pBuffer = (uint8_t *)malloc(OLED_SCREEN_COLS * OLED_SCREEN_PAGES * sizeof(uint8_t) + 1);
+        if (oled->pBuffer == 0)
+        {
+            return -2;
+        }
+        oled->pBuffer++;
     }
-
-    oled->pBuffer++;
 
     // 给缓冲区所有字节赋初值0
     memset(oled->pBuffer, 0, OLED_SCREEN_COLS * OLED_SCREEN_PAGES * sizeof(uint8_t));
@@ -113,9 +116,24 @@ int oled_hw_init(OLED_TypeDef *oled, OLED_InitTypeDef *oled_init_struct)
 void oled_init(void)
 {
     OLED_InitTypeDef oled_struct;
+    uint8_t attempt;
+
     si2c_init();
     oled_struct.i2c_write_cb = si2c_write_bytes; // 回调函数
-    oled_hw_init(&oled, &oled_struct);
+
+    /* 冷上电等待 3.3V 电源轨与 SSD1306 内部 RC 复位稳定，避免 STM32 抢跑导致黑屏 */
+    delay_ms(120);
+    iwdg_feed();
+
+    for (attempt = 0U; attempt < 3U; attempt++)
+    {
+        if (oled_hw_init(&oled, &oled_struct) == 0)
+        {
+            break;
+        }
+        delay_ms(50);
+        iwdg_feed();
+    }
 }
 
 void oled_show(OLED_TypeDef *oled, int16_t x, int16_t y, uint32_t xms, const char *format, ...)

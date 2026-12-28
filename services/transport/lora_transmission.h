@@ -27,7 +27,7 @@ uint8_t transmission_lora_init(void);
  * @param[in] data 待发送的传感器数据结构体指针
  * @retval TRANS_OK        发送成功
  * @retval TRANS_NO_DATA   数据指针为空或 `data_valid == 0`
- * @retval TRANS_BUSY      LoRa 模块正忙（AUX 高电平）
+ * @retval TRANS_BUSY      LoRa 模块正忙（E22-T AUX 低电平）
  * @retval TRANS_TRUNCATED 数据超长已截断发送
  * @retval TRANS_ERROR     JSON 编码或串口发送失败
  */

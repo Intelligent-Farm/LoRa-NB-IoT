@@ -1,6 +1,6 @@
 /**
  * @file    lora_protocol.c
- * @brief   ATK-LORA-01 AT 指令序列化与响应/透传帧反序列化实现（无硬件依赖）
+ * @brief   亿佰特 E22-T AT 指令序列化、定点帧头编码与响应/数据帧解析实现（无硬件依赖）
  */
 #include "lora_protocol.h"
 #include <stdarg.h>
@@ -52,32 +52,31 @@ static int lora_is_space_byte(uint8_t ch)
 }
 
 /**
- * @brief  校验发射功率枚举值是否合法
- * @param[in] tpower 待校验发射功率枚举
+ * @brief  校验二值使能开关枚举是否合法
+ * @param[in] enable 待校验开关枚举
+ * @retval 1 合法
+ * @retval 0 非法
+ */
+static int lora_is_valid_enable(lora_enable_t enable)
+{
+    return (enable == LORA_DISABLE || enable == LORA_ENABLE);
+}
+
+/**
+ * @brief  校验发射功率档位枚举是否合法（0 ~ 3）
+ * @param[in] tpower 待校验功率枚举
  * @retval 1 合法
  * @retval 0 非法
  */
 static int lora_is_valid_tpower(lora_tpower_t tpower)
 {
-    return (tpower == LORA_TPOWER_11DBM || tpower == LORA_TPOWER_14DBM ||
-            tpower == LORA_TPOWER_17DBM || tpower == LORA_TPOWER_20DBM);
+    return (tpower == LORA_TPOWER_MAX || tpower == LORA_TPOWER_HIGH ||
+            tpower == LORA_TPOWER_MID || tpower == LORA_TPOWER_LOW);
 }
 
 /**
- * @brief  校验工作模式枚举值是否合法
- * @param[in] workmode 待校验工作模式枚举
- * @retval 1 合法
- * @retval 0 非法
- */
-static int lora_is_valid_workmode(lora_workmode_t workmode)
-{
-    return (workmode == LORA_WORKMODE_NORMAL || workmode == LORA_WORKMODE_WAKEUP ||
-            workmode == LORA_WORKMODE_LOWPOWER || workmode == LORA_WORKMODE_SIGNAL);
-}
-
-/**
- * @brief  校验发送模式枚举值是否合法
- * @param[in] tmode 待校验发送模式枚举
+ * @brief  校验发送方式枚举是否合法（透明 / 定点）
+ * @param[in] tmode 待校验发送方式枚举
  * @retval 1 合法
  * @retval 0 非法
  */
@@ -87,27 +86,28 @@ static int lora_is_valid_tmode(lora_tmode_t tmode)
 }
 
 /**
- * @brief  校验空中速率枚举值是否合法（允许 1.2K ~ 19.2K）
+ * @brief  校验 E22-400/900 空中速率枚举是否合法（2.4K ~ 62.5K）
  * @param[in] wlrate 待校验空中速率枚举
  * @retval 1 合法
  * @retval 0 非法
  */
 static int lora_is_valid_wlrate(lora_wlrate_t wlrate)
 {
-    return (wlrate == LORA_WLRATE_1K2 || wlrate == LORA_WLRATE_2K4 ||
-            wlrate == LORA_WLRATE_4K8 || wlrate == LORA_WLRATE_9K6 ||
-            wlrate == LORA_WLRATE_19K2);
+    return (wlrate == LORA_WLRATE_2K4 || wlrate == LORA_WLRATE_4K8 ||
+            wlrate == LORA_WLRATE_9K6 || wlrate == LORA_WLRATE_19K2 ||
+            wlrate == LORA_WLRATE_38K4 || wlrate == LORA_WLRATE_62K5);
 }
 
 /**
- * @brief  校验休眠时间枚举值是否合法
- * @param[in] wltime 待校验休眠时间枚举
+ * @brief  校验串口分包长度枚举是否合法（0 ~ 3）
+ * @param[in] packet_len 待校验分包长度枚举
  * @retval 1 合法
  * @retval 0 非法
  */
-static int lora_is_valid_wltime(lora_wltime_t wltime)
+static int lora_is_valid_packet(lora_packet_t packet_len)
 {
-    return (wltime == LORA_WLTIME_1S || wltime == LORA_WLTIME_2S);
+    return (packet_len == LORA_PACKET_240B || packet_len == LORA_PACKET_128B ||
+            packet_len == LORA_PACKET_64B || packet_len == LORA_PACKET_32B);
 }
 
 /**
@@ -123,19 +123,63 @@ static int lora_is_valid_uart(lora_uartrate_t baudrate, lora_uartpari_t parity)
     {
         return 0;
     }
-    return (parity == LORA_UARTPARI_NONE || parity == LORA_UARTPARI_EVEN ||
-            parity == LORA_UARTPARI_ODD);
+    return (parity == LORA_UARTPARI_NONE || parity == LORA_UARTPARI_ODD ||
+            parity == LORA_UARTPARI_EVEN);
 }
 
 /**
- * @brief  检查帧中是否存在独立错误应答行（`"ERROR"` / `"+CME ERROR:"` / `"+CMS ERROR:"`）
+ * @brief  按 `'|'` 分隔的多候选子串检查响应帧是否包含任一期望子串
+ * @param[in] frame        模块返回帧字符串
+ * @param[in] expected_ack 期望匹配的子串或 `'|'` 分隔的多候选子串
+ * @retval 1 匹配到任一非空候选子串
+ * @retval 0 未匹配
+ */
+static int lora_match_any_token(const char *frame, const char *expected_ack)
+{
+    const char *p = expected_ack;
+    size_t frame_len = strlen(frame);
+
+    while (*p != '\0')
+    {
+        const char *sep = strchr(p, '|');
+        size_t tok_len = (sep != NULL) ? (size_t)(sep - p) : strlen(p);
+
+        if (tok_len > 0U && tok_len <= frame_len)
+        {
+            size_t i;
+            for (i = 0U; i + tok_len <= frame_len; i++)
+            {
+                if (memcmp(frame + i, p, tok_len) == 0)
+                {
+                    return 1;
+                }
+            }
+        }
+
+        if (sep == NULL)
+        {
+            break;
+        }
+        p = sep + 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief  检查帧中是否存在错误应答（E22-T 的 `"=ERR"` 或独立 `"ERROR"` 行）
  * @param[in] frame 模块返回帧字符串
- * @retval 1 存在错误应答行
- * @retval 0 未发现错误应答行
+ * @retval 1 存在错误应答
+ * @retval 0 未发现错误应答
  */
 static int lora_has_error_line(const char *frame)
 {
     const char *p = frame;
+
+    if (strstr(frame, "=ERR") != NULL)
+    {
+        return 1;
+    }
 
     while (*p != '\0')
     {
@@ -153,9 +197,7 @@ static int lora_has_error_line(const char *frame)
             trimmed--;
         }
 
-        if ((trimmed == 5U && memcmp(start, "ERROR", 5U) == 0) ||
-            (trimmed >= 11U && memcmp(start, "+CME ERROR:", 11U) == 0) ||
-            (trimmed >= 11U && memcmp(start, "+CMS ERROR:", 11U) == 0))
+        if (trimmed == 5U && memcmp(start, "ERROR", 5U) == 0)
         {
             return 1;
         }
@@ -169,32 +211,19 @@ static int lora_has_error_line(const char *frame)
 
 /* ==================== AT 指令序列化 ==================== */
 
-int lora_proto_build_at_test(char *buf, size_t size)
+int lora_proto_build_devtype_query(char *buf, size_t size)
 {
-    return lora_proto_format(buf, size, "AT");
+    return lora_proto_format(buf, size, "AT+DEVTYPE=?");
 }
 
-int lora_proto_build_echo(lora_enable_t enable, char *buf, size_t size)
+int lora_proto_build_fwcode_query(char *buf, size_t size)
 {
-    if (enable != LORA_DISABLE && enable != LORA_ENABLE)
-    {
-        return -1;
-    }
-    return lora_proto_format(buf, size, "ATE%d", (int)enable);
+    return lora_proto_format(buf, size, "AT+FWCODE=?");
 }
 
 int lora_proto_build_sw_reset(char *buf, size_t size)
 {
     return lora_proto_format(buf, size, "AT+RESET");
-}
-
-int lora_proto_build_flash(lora_enable_t enable, char *buf, size_t size)
-{
-    if (enable != LORA_DISABLE && enable != LORA_ENABLE)
-    {
-        return -1;
-    }
-    return lora_proto_format(buf, size, "AT+FLASH=%d", (int)enable);
 }
 
 int lora_proto_build_default(char *buf, size_t size)
@@ -204,54 +233,84 @@ int lora_proto_build_default(char *buf, size_t size)
 
 int lora_proto_build_addr(uint16_t addr, char *buf, size_t size)
 {
-    return lora_proto_format(buf, size, "AT+ADDR=%02X,%02X",
-                             (unsigned int)((addr >> 8) & 0xFFU),
-                             (unsigned int)(addr & 0xFFU));
+    return lora_proto_format(buf, size, "AT+ADDR=%u", (unsigned int)addr);
 }
 
-int lora_proto_build_tpower(lora_tpower_t tpower, char *buf, size_t size)
+int lora_proto_build_netid(uint8_t netid, char *buf, size_t size)
+{
+    return lora_proto_format(buf, size, "AT+NETID=%u", (unsigned int)netid);
+}
+
+int lora_proto_build_channel(uint8_t channel, char *buf, size_t size)
+{
+    if (channel > LORA_CHANNEL_MAX)
+    {
+        return -1;
+    }
+    return lora_proto_format(buf, size, "AT+CHANNEL=%u", (unsigned int)channel);
+}
+
+int lora_proto_build_rate(lora_wlrate_t wlrate, char *buf, size_t size)
+{
+    if (!lora_is_valid_wlrate(wlrate))
+    {
+        return -1;
+    }
+    return lora_proto_format(buf, size, "AT+RATE=%d", (int)wlrate);
+}
+
+int lora_proto_build_power(lora_tpower_t tpower, char *buf, size_t size)
 {
     if (!lora_is_valid_tpower(tpower))
     {
         return -1;
     }
-    return lora_proto_format(buf, size, "AT+TPOWER=%d", (int)tpower);
+    return lora_proto_format(buf, size, "AT+POWER=%d", (int)tpower);
 }
 
-int lora_proto_build_workmode(lora_workmode_t workmode, char *buf, size_t size)
-{
-    if (!lora_is_valid_workmode(workmode))
-    {
-        return -1;
-    }
-    return lora_proto_format(buf, size, "AT+CWMODE=%d", (int)workmode);
-}
-
-int lora_proto_build_tmode(lora_tmode_t tmode, char *buf, size_t size)
+int lora_proto_build_trans(lora_tmode_t tmode, char *buf, size_t size)
 {
     if (!lora_is_valid_tmode(tmode))
     {
         return -1;
     }
-    return lora_proto_format(buf, size, "AT+TMODE=%d", (int)tmode);
+    return lora_proto_format(buf, size, "AT+TRANS=%d", (int)tmode);
 }
 
-int lora_proto_build_wlrate_channel(lora_wlrate_t wlrate, uint8_t channel, char *buf, size_t size)
+int lora_proto_build_packet(lora_packet_t packet_len, char *buf, size_t size)
 {
-    if (!lora_is_valid_wlrate(wlrate) || channel > LORA_CHANNEL_MAX)
+    if (!lora_is_valid_packet(packet_len))
     {
         return -1;
     }
-    return lora_proto_format(buf, size, "AT+WLRATE=%u,%d", (unsigned int)channel, (int)wlrate);
+    return lora_proto_format(buf, size, "AT+PACKET=%d", (int)packet_len);
 }
 
-int lora_proto_build_wltime(lora_wltime_t wltime, char *buf, size_t size)
+int lora_proto_build_lbt(lora_enable_t enable, char *buf, size_t size)
 {
-    if (!lora_is_valid_wltime(wltime))
+    if (!lora_is_valid_enable(enable))
     {
         return -1;
     }
-    return lora_proto_format(buf, size, "AT+WLTIME=%d", (int)wltime);
+    return lora_proto_format(buf, size, "AT+LBT=%d", (int)enable);
+}
+
+int lora_proto_build_drssi(lora_enable_t enable, char *buf, size_t size)
+{
+    if (!lora_is_valid_enable(enable))
+    {
+        return -1;
+    }
+    return lora_proto_format(buf, size, "AT+DRSSI=%d", (int)enable);
+}
+
+int lora_proto_build_router(lora_enable_t enable, char *buf, size_t size)
+{
+    if (!lora_is_valid_enable(enable))
+    {
+        return -1;
+    }
+    return lora_proto_format(buf, size, "AT+ROUTER=%d", (int)enable);
 }
 
 int lora_proto_build_uart(lora_uartrate_t baudrate, lora_uartpari_t parity, char *buf, size_t size)
@@ -263,22 +322,51 @@ int lora_proto_build_uart(lora_uartrate_t baudrate, lora_uartpari_t parity, char
     return lora_proto_format(buf, size, "AT+UART=%d,%d", (int)baudrate, (int)parity);
 }
 
+int lora_proto_build_directed_header(uint16_t dst_addr, uint8_t dst_channel,
+                                     uint8_t out_hdr[LORA_DIRECTED_HDR_LEN])
+{
+    if (out_hdr == NULL || dst_channel > LORA_CHANNEL_MAX)
+    {
+        return 0;
+    }
+
+    out_hdr[0] = (uint8_t)((dst_addr >> 8) & 0xFFU);
+    out_hdr[1] = (uint8_t)(dst_addr & 0xFFU);
+    out_hdr[2] = dst_channel;
+    return 1;
+}
+
+uint32_t lora_proto_uartrate_to_bps(lora_uartrate_t baudrate)
+{
+    static const uint32_t k_bps_table[8] = {
+        1200UL, 2400UL, 4800UL, 9600UL,
+        19200UL, 38400UL, 57600UL, 115200UL};
+
+    if ((unsigned int)baudrate > (unsigned int)LORA_UARTRATE_115200BPS)
+    {
+        return 0UL;
+    }
+    return k_bps_table[(unsigned int)baudrate];
+}
+
 int lora_proto_validate_config(const lora_config_t *cfg)
 {
     if (cfg == NULL)
     {
         return 0;
     }
-    return (lora_is_valid_wlrate(cfg->wlrate) &&
-            cfg->channel <= LORA_CHANNEL_MAX &&
+    return (cfg->channel <= LORA_CHANNEL_MAX &&
+            lora_is_valid_wlrate(cfg->wlrate) &&
             lora_is_valid_tpower(cfg->tpower) &&
-            lora_is_valid_workmode(cfg->workmode) &&
             lora_is_valid_tmode(cfg->tmode) &&
-            lora_is_valid_wltime(cfg->wltime) &&
+            lora_is_valid_packet(cfg->packet_len) &&
+            lora_is_valid_enable(cfg->lbt) &&
+            lora_is_valid_enable(cfg->drssi) &&
+            lora_is_valid_enable(cfg->router) &&
             lora_is_valid_uart(cfg->uartrate, cfg->uartpari));
 }
 
-/* ==================== AT 响应与透传帧反序列化 ==================== */
+/* ==================== AT 响应与数据帧反序列化 ==================== */
 
 lora_resp_status_t lora_proto_parse_ack(const char *frame, const char *expected_ack)
 {
@@ -286,7 +374,7 @@ lora_resp_status_t lora_proto_parse_ack(const char *frame, const char *expected_
     {
         return LORA_RESP_IGNORE;
     }
-    if (strstr(frame, expected_ack) != NULL)
+    if (lora_match_any_token(frame, expected_ack))
     {
         return LORA_RESP_MATCH;
     }

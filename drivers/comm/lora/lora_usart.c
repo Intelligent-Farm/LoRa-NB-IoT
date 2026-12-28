@@ -17,6 +17,23 @@ static struct
 } g_uart_rx_frame = {0};                             /* LoRa UART接收帧缓冲信息结构体 */
 static uint8_t g_uart_tx_buf[LORA_UART_TX_BUF_SIZE]; /* LoRa UART发送缓冲 */
 
+uint8_t lora_uart_send_bytes(const uint8_t *buf, uint16_t len)
+{
+    if (buf == NULL || len == 0U)
+    {
+        return LORA_PRINTF_ERR_FORMAT;
+    }
+
+    if (len > LORA_UART_TX_BUF_SIZE)
+    {
+        usart_send_bytes(g_uart_handle, buf, LORA_UART_TX_BUF_SIZE);
+        return LORA_PRINTF_ERR_TRUNCATED;
+    }
+
+    usart_send_bytes(g_uart_handle, buf, len);
+    return LORA_PRINTF_OK;
+}
+
 uint8_t lora_uart_printf(const char *fmt, ...)
 {
     va_list ap;

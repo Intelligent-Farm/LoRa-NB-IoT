@@ -72,8 +72,9 @@ LoRa-NB-IoT/
 1. **Acquisition (`apps/node/src/acquisition.c`)**:
    - Polls all 5 sensors in `drivers/sensors/` with per-channel retries (`APP_SENSOR_RETRY_COUNT`), automatic I2C bus recovery on BH1750/SHT30 faults, and single-channel fault isolation (`ACQ_OK` / `ACQ_PARTIAL` / `ACQ_ERROR`), exposing health mask/count.
 2. **LoRa Transmission (`services/transport/lora_transmission.c`)**:
-   - Currently runs in transparent transmission mode (`LORA_TMODE_TT`).
-   - `transmission_lora_send()` / `transmission_lora_receive_uplink()` (distinguishes sensor JSON vs control ACK JSON); `transmission_lora_send_control()` / `transmission_lora_receive_control()` / `transmission_lora_send_control_ack()` with noise filtering.
+   - Uses EBYTE E22-T (`E22-400T22D`) in directed transmission mode (`LORA_TMODE_DT`, CH23 / 433.125 MHz, 19.2 kbps; config mode auto-switches UART to 9600 8N1 and returns to 115200 8N1).
+   - 3-node addresses: `gateway = 0x0001`, `node = 0x0002`, `actuator = 0x0003`.
+   - `transmission_lora_send()` (node→gateway) / `transmission_lora_receive_uplink()` (distinguishes sensor JSON vs control ACK JSON); `transmission_lora_send_control()` (gateway→actuator) / `transmission_lora_receive_control()` / `transmission_lora_send_control_ack()` (actuator→gateway).
 3. **NB-IoT Transmission (`services/transport/nbiot_transmission.c`)**:
    - Gateway-only; publishes sensor JSON to `farm/sensor/collect` and control ACK JSON to `farm/control/ack`, subscribes to `farm/control/set`, supports `transmission_nbiot_maintain()` auto-reconnect and throttled CSQ queries.
 4. **Control & ACK Closed Loop**:
@@ -99,7 +100,7 @@ Control JSON:
 
 ## Hardware Constraints
 
-- LoRa AUX: PA8, LoRa MD0: PB15
+- LoRa (E22-T): AUX = PA8 (active-low busy / high idle), M1 = PB15 (0=normal, 1=config), M0 = GND (must NOT float).
 - PC13 is onboard LED on `node`/`actuator`, but powers NB-IoT module on `gateway` (never call `led_set()` in gateway loop).
 - Main loops use `__WFI()` for power savings; SysTick 1ms ISR latches key events via `key_tick_1ms()`.
 

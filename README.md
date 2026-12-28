@@ -92,7 +92,7 @@ LoRa-NB-IoT/
 | 模块 | 外设接口 | 引脚分配 | 说明 |
 | --- | --- | --- | --- |
 | **OLED（0.96" SSD1306）** | 软件 I2C | `PB8` (SCL) / `PB9` (SDA) | 128×64 显示屏，全角色共用 |
-| **LoRa（ATK-LORA-01）** | `USART1` + `TIM1` | `PA9` (TX) / `PA10` (RX 上拉) / `PA8` (AUX) / `PB15` (MD0) | 115200 bps，默认 CH20、19.2 kbps、20 dBm 透传 |
+| **LoRa（E22-400T22D）** | `USART1` + `TIM1` | `PA9` (TX→RXD) / `PA10` (RX 上拉→TXD) / `PA8` (AUX 上拉) / `PB15` (M1) / `M0` 接地 | 传输 115200 / 配置 9600，CH23 (433.125 MHz)、19.2 kbps、定点直达 |
 | **按键（KEY0 / KEY1）** | GPIO 输入 | `PB13` (KEY0) / `PB14` (KEY1) | 1ms SysTick 消抖锁存，`KEY1` 切换 OLED 页面 |
 | **蜂鸣器（Buzzer）** | GPIO 输出 | `PB1` | 启动提示、收发反馈与告警节拍 |
 
@@ -198,8 +198,8 @@ MQTT 服务器地址、端口、鉴权参数、LoRa 射频参数与采集发送�
 
 ## 后续演进计划
 
-- [ ] **执行器端 LoRa 与物理外设联调**：待第 3 块 LoRa 模块到位后打通三节点无线控制闭环，并在 `drivers/actuators/` 接入 `TB6612FNG` 风机 PWM 调速、`SG90` 舵机与多路继电器驱动（详见 `apps/actuator/README.md`）。
-- [ ] **LoRa 硬件升级（EBYTE E22-400T22D）**：在 `drivers/comm/` 接入 E22 定点传输驱动，为 `gateway`、`node`、`actuator` 分配独立节点地址与信道。
+- [x] **LoRa 硬件升级（亿佰特 E22-400T22D）**：在 `drivers/comm/lora/` 适配 E22-T AT 指令、9600/115200 配置自动切频与三节点定点传输（网关 `0x0001`、采集 `0x0002`、执行 `0x0003`，CH23）。
+- [ ] **执行器端物理外设联调**：在 `drivers/actuators/` 接入 `TB6612FNG` 风机 PWM 调速、`SG90` 舵机与多路继电器驱动（详见 `apps/actuator/README.md`）。
 
 ---
 

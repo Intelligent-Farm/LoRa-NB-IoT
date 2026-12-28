@@ -56,7 +56,7 @@
         RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOC, ENABLE); \
     } while (0)
 
-/* ==================== LoRa 模块（USART1 + TIM1） ==================== */
+/* ==================== LoRa 模块（E22-T：USART1 + TIM1，M1=PB15，M0=GND，AUX=PA8） ==================== */
 
 #define BOARD_LORA_AUX_GPIO_PORT GPIOA
 #define BOARD_LORA_AUX_GPIO_PIN  GPIO_Pin_8

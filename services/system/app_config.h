@@ -24,18 +24,34 @@
 #define APP_NODE_COLLECT_INTERVAL_MS 1000U /**< 传感器采集周期：1 秒 */
 #define APP_NODE_SEND_INTERVAL_MS    3000U /**< LoRa 数据上报周期：3 秒（网关收到后立即上传云端） */
 
-/* ==================== LoRa 通信与射频参数 ==================== */
+/* ==================== LoRa（亿佰特 E22-T）通信与三节点定点参数 ==================== */
 
-#define APP_LORA_UART_BAUDRATE 115200U
-#define APP_LORA_ADDR          2U                      /* 设备地址 */
-#define APP_LORA_WLRATE        LORA_WLRATE_19K2        /* 空中速率 19.2kbps */
-#define APP_LORA_CHANNEL       20U                     /* 通信信道 */
-#define APP_LORA_TPOWER        LORA_TPOWER_20DBM       /* 发射功率 20dBm */
-#define APP_LORA_WORKMODE      LORA_WORKMODE_NORMAL    /* 一般工作模式 */
-#define APP_LORA_TMODE         LORA_TMODE_TT           /* 透明传输模式 */
-#define APP_LORA_WLTIME        LORA_WLTIME_1S          /* 休眠唤醒时间 */
-#define APP_LORA_UARTRATE      LORA_UARTRATE_115200BPS /* 模块串口波特率 */
-#define APP_LORA_UARTPARI      LORA_UARTPARI_NONE      /* 无校验 */
+#define APP_LORA_UART_BAUDRATE 115200U                 /**< 传输模式（模式 0）串口波特率 */
+#define APP_LORA_NETID         0U                      /**< 公共网络码（三节点保持一致） */
+#define APP_LORA_CHANNEL       23U                     /**< 通信信道 23（433.125 MHz） */
+#define APP_LORA_ADDR_GATEWAY  0x0001U                 /**< 网关端模块地址 */
+#define APP_LORA_ADDR_NODE     0x0002U                 /**< 采集节点模块地址 */
+#define APP_LORA_ADDR_ACTUATOR 0x0003U                 /**< 执行器节点模块地址 */
+
+#if defined(DEVICE_GATEWAY)
+#define APP_LORA_LOCAL_ADDR APP_LORA_ADDR_GATEWAY
+#elif defined(DEVICE_NODE)
+#define APP_LORA_LOCAL_ADDR APP_LORA_ADDR_NODE
+#elif defined(DEVICE_ACTUATOR)
+#define APP_LORA_LOCAL_ADDR APP_LORA_ADDR_ACTUATOR
+#else
+#define APP_LORA_LOCAL_ADDR APP_LORA_ADDR_NODE
+#endif
+
+#define APP_LORA_WLRATE     LORA_WLRATE_19K2        /**< 空中速率 19.2 kbps */
+#define APP_LORA_TPOWER     LORA_TPOWER_MAX         /**< 最大发射功率档位（T22 为 22 dBm） */
+#define APP_LORA_TMODE      LORA_TMODE_DT           /**< 定点传输模式（地址+信道定向直达） */
+#define APP_LORA_PACKET_LEN LORA_PACKET_240B        /**< 单包分包上限 240 字节 */
+#define APP_LORA_LBT        LORA_DISABLE            /**< 关闭 LBT 避免近距离部署触发 2 秒退避延迟（定点模式 + 1.2s 重传保底） */
+#define APP_LORA_DRSSI      LORA_DISABLE            /**< 关闭数据尾随 RSSI 字节，保持纯 JSON 帧 */
+#define APP_LORA_ROUTER     LORA_DISABLE            /**< 关闭中继转发 */
+#define APP_LORA_UARTRATE   LORA_UARTRATE_115200BPS /**< 传输模式串口波特率 115200 */
+#define APP_LORA_UARTPARI   LORA_UARTPARI_NONE      /**< 无校验 8N1 */
 
 /* ==================== NB-IoT 与 MQTT 云端参数 ==================== */
 
@@ -54,6 +70,6 @@
 #define APP_NBIOT_ATTACH_TIMEOUT_MS     20000U /* 开机附着网络最大等待时间 */
 #define APP_NBIOT_RECONNECT_INTERVAL_MS 15000U /* 断线自动重连冷却周期 */
 #define APP_NBIOT_SEND_FAIL_THRESHOLD   3U     /* 连续发布失败触发重连的阈值 */
-#define APP_NBIOT_CSQ_QUERY_INTERVAL_MS 10000U /* 信号质量 CSQ 节流查询周期 */
+#define APP_NBIOT_CSQ_QUERY_INTERVAL_MS 30000U /* 信号质量 CSQ 节流查询周期（减少 NB-IoT 串口阻塞） */
 
 #endif /* SERVICES_APP_CONFIG_H */

@@ -10,10 +10,9 @@
 
 ## 后续待办（硬件到齐后按序推进）
 
-### 1. 第 3 块 LoRa 模块到货：打通三节点无线联调
-- 按 `apps/actuator/inc/board_actuator.h` 接线接入 `ATK-LORA-01`（`USART1`: `PA9 TX / PA10 RX`，`PA8 AUX`，`PB15 MD0`）。
-- 联调 `上位机 → 网关 → LoRa → 执行器 → ACK 回执 → 上位机` 全链路控制与自动阈值联动。
-- 根据多节点通信稳定性评估从透明传输（`LORA_TMODE_TT`）升级为定向传输（`LORA_TMODE_DT`），为 `gateway`、`node`、`actuator` 分配独立地址与信道策略。
+### 1. 第 3 块 E22-T LoRa 模块联调
+- 按 `apps/actuator/inc/board_actuator.h` 接线接入 `E22-400T22D`（`USART1`: `PA9 TX → RXD`、`PA10 RX → TXD`，`PA8 AUX`，`PB15 M1`，`M0 → GND`，`VCC 5V/3.3V`）。
+- 本节点定点地址为 `0x0003`（网关 `0x0001`、采集 `0x0002`，公共信道 `CH23 = 433.125 MHz`），联调 `上位机 → 网关 → E22 定点下行 → 执行器 → ACK 回执 → 上位机` 全链路控制与自动阈值联动。
 
 ### 2. 真实物理执行外设接入（`drivers/actuators/`）
 遵循项目三层驱动解耦规范（`bsp/` 总线层 → `drivers/actuators/<dev>/` 板级绑定与芯片驱动 → `control_actuator.c` 业务调度），并在 `board_actuator.h` 统一分配引脚：

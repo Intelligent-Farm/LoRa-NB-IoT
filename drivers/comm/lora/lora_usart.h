@@ -44,6 +44,16 @@
 /* ==================== 对外接口 ==================== */
 
 /**
+ * @brief  通过 LoRa 串口发送原始字节流（用于定点传输 3 字节二进制帧头 + 载荷连续发送）
+ * @param[in] buf 待发送字节缓冲区
+ * @param[in] len 发送字节数
+ * @retval LORA_PRINTF_OK            发送成功
+ * @retval LORA_PRINTF_ERR_FORMAT    参数非法（空指针或长度为 0）
+ * @retval LORA_PRINTF_ERR_TRUNCATED 超过单次发送缓冲上限（已发送截断内容）
+ */
+uint8_t lora_uart_send_bytes(const uint8_t *buf, uint16_t len);
+
+/**
  * @brief  通过 LoRa 串口格式化发送数据
  * @param[in] fmt printf 风格格式字符串
  * @param[in] ... 可变参数列表

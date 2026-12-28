@@ -14,8 +14,9 @@
 
 /* ==================== 内部常量与模块状态 ==================== */
 
-#define STORAGE_VALID_UNIX_MIN        1700000000UL /**< 判定 Unix 时间戳已同步网络时钟的合理下界 */
-#define STORAGE_UNSYNCED_FALLBACK_GAP 30UL         /**< 跨重启无时间戳旧缓存回填到首次授时前的安全间隔（秒） */
+#define STORAGE_VALID_UNIX_MIN         1700000000UL /**< 判定 Unix 时间戳已同步网络时钟的合理下界 */
+#define STORAGE_UNSYNCED_FALLBACK_GAP  30UL         /**< 跨重启无时间戳旧缓存回填到首次授时前的安全间隔（秒） */
+#define STORAGE_RTC_RESYNC_INTERVAL_MS 300000UL     /**< 已授时后软件 RTC 重新向 NB-IoT 校准的周期（5 分钟） */
 
 static uint32_t s_rtc_unix_base = 0UL;   /**< 最近一次同步到的真实 Unix 时间戳锚点 */
 static uint32_t s_rtc_tick_base = 0UL;   /**< 与 s_rtc_unix_base 对应的系统毫秒计时值 */
@@ -44,6 +45,17 @@ static uint8_t storage_resolve_unix_time(uint8_t nb_online, uint32_t *out_unix)
     if (out_unix == NULL)
     {
         return 0U;
+    }
+
+    /* 已完成授时且处于 5 分钟校准周期内时，直接由本地软件 RTC 推算，避免每 3 秒阻塞查询 AT+CCLK? */
+    if (s_rtc_unix_base >= STORAGE_VALID_UNIX_MIN)
+    {
+        uint32_t elapsed_ms = (uint32_t)(get_ms() - s_rtc_tick_base);
+        if (!nb_online || elapsed_ms < STORAGE_RTC_RESYNC_INTERVAL_MS)
+        {
+            *out_unix = s_rtc_unix_base + (elapsed_ms / 1000UL);
+            return 1U;
+        }
     }
 
     if (nb_online && nbiot_get_timestamp(&live_ts) == NBIOT_EOK &&
