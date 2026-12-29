@@ -18,6 +18,7 @@
 
 #define CONTROL_MQTT_TOPIC     APP_NBIOT_TOPIC_CONTROL
 #define CONTROL_ACK_MQTT_TOPIC APP_NBIOT_TOPIC_CONTROL_ACK
+#define RULES_MQTT_TOPIC       APP_NBIOT_TOPIC_RULES
 
 /**
  * @brief  NB-IoT 链路连接状态与信号质量快照
@@ -71,6 +72,18 @@ uint8_t transmission_nbiot_send_control_ack(const control_ack_t *ack);
  * @retval TRANS_RECV_PARSE_ERROR 输出指针为空或控制 JSON 解析失败
  */
 uint8_t transmission_nbiot_receive_control(control_cmd_t *out_cmd);
+
+/**
+ * @brief  非阻塞统一接收云端 MQTT 下行消息（同时区分控制指令主题与边缘规则同步主题）
+ * @param[out] out_cmd   控制指令输出指针（当返回 TRANS_RECV_OK 时有效）
+ * @param[out] rules_buf 边缘规则 JSON 输出缓冲（当返回 TRANS_RECV_RULES 时有效，可为 NULL）
+ * @param[in]  rules_cap rules_buf 缓冲区字节容量
+ * @retval TRANS_RECV_OK          收到并成功解析一条单设备控制指令
+ * @retval TRANS_RECV_RULES       收到一条云端边缘联动规则同步 JSON 负载
+ * @retval TRANS_RECV_NO_DATA     暂无新消息或非目标下行主题
+ * @retval TRANS_RECV_PARSE_ERROR 参数非法、缓冲不足或控制 JSON 解析失败
+ */
+uint8_t transmission_nbiot_receive_downlink(control_cmd_t *out_cmd, char *rules_buf, size_t rules_cap);
 
 /**
  * @brief  获取 NB-IoT 在线状态与节流缓存的信号质量 CSQ

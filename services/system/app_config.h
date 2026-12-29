@@ -16,6 +16,7 @@
 /* ==================== 网关 W25Q64 断网离线缓存参数 ==================== */
 
 #define APP_OFFLINE_CACHE_BASE_ADDR     0x000000UL /**< Flash 离线队列起始地址（4KB 对齐） */
+#define APP_EDGE_RULES_FLASH_ADDR       0x010000UL /**< 断网边缘联动规则专用 Flash 扇区起始地址（4KB 对齐，不与离线队列冲突） */
 #define APP_OFFLINE_CACHE_SECTOR_COUNT  16U        /**< 离线队列占用扇区数（16 × 4KB = 64KB，最多缓存 1024 条） */
 #define APP_OFFLINE_FLUSH_INTERVAL_MS   1500U      /**< 复网后历史缓存节流补传间隔（毫秒） */
 
@@ -66,6 +67,7 @@
 #define APP_NBIOT_TOPIC_SENSOR          "farm/sensor/collect"
 #define APP_NBIOT_TOPIC_CONTROL         "farm/control/set"
 #define APP_NBIOT_TOPIC_CONTROL_ACK     "farm/control/ack"
+#define APP_NBIOT_TOPIC_RULES           "farm/control/rules"
 
 #define APP_NBIOT_ATTACH_TIMEOUT_MS     20000U /* 开机附着网络最大等待时间 */
 #define APP_NBIOT_RECONNECT_INTERVAL_MS 15000U /* 断线自动重连冷却周期 */

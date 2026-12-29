@@ -309,6 +309,9 @@ static uint8_t nbiot_mqtt_reconnect_fast(void)
         return ret;
     }
 
+    /* 同步订阅边缘联动规则保留主题（即使失败也不阻断主控制链路） */
+    (void)nbiot_mqtt_subscribe(NBIOT_MQTT_SOCKET_ID, 2, RULES_MQTT_TOPIC, 1);
+
     return NBIOT_EOK;
 }
 
@@ -428,7 +431,7 @@ static uint8_t nbiot_startup(uint32_t baudrate)
     oled_draw_string(&oled, "MQTT conn OK");
     oled_send_buffer(&oled);
 
-    /* 6. 只订阅控制主题，避免把自己上报的传感器数据当作下行指令。 */
+    /* 6. 订阅控制主题与边缘联动规则保留主题，避免把自己上报的传感器数据当作下行指令。 */
     ret = nbiot_mqtt_subscribe(NBIOT_MQTT_SOCKET_ID, 1, CONTROL_MQTT_TOPIC, 1);
     if (ret != NBIOT_EOK)
     {
@@ -440,6 +443,7 @@ static uint8_t nbiot_startup(uint32_t baudrate)
         oled_send_buffer(&oled);
         return ret;
     }
+    (void)nbiot_mqtt_subscribe(NBIOT_MQTT_SOCKET_ID, 2, RULES_MQTT_TOPIC, 1);
     oled_set_cursor(&oled, 0, 60);
     oled_draw_string(&oled, "Subscribed");
     oled_send_buffer(&oled);
@@ -454,16 +458,42 @@ static uint8_t nbiot_startup(uint32_t baudrate)
     return NBIOT_EOK;
 }
 
-uint8_t transmission_nbiot_receive_control(control_cmd_t *out_cmd)
+uint8_t transmission_nbiot_receive_downlink(control_cmd_t *out_cmd, char *rules_buf, size_t rules_cap)
 {
     nbiot_mqtt_recv_t message;
+
     if (out_cmd == NULL)
+    {
         return TRANS_RECV_PARSE_ERROR;
+    }
     if (nbiot_mqtt_recv(&message) != NBIOT_EOK)
+    {
         return TRANS_RECV_NO_DATA;
-    if (message.socket_id != NBIOT_MQTT_SOCKET_ID || strcmp(message.topic, CONTROL_MQTT_TOPIC) != 0)
+    }
+    if (message.socket_id != NBIOT_MQTT_SOCKET_ID)
+    {
         return TRANS_RECV_NO_DATA;
-    return control_protocol_parse(message.payload, strlen(message.payload), out_cmd)
-               ? TRANS_RECV_OK
-               : TRANS_RECV_PARSE_ERROR;
+    }
+    if (strcmp(message.topic, CONTROL_MQTT_TOPIC) == 0)
+    {
+        return control_protocol_parse(message.payload, strlen(message.payload), out_cmd)
+                   ? TRANS_RECV_OK
+                   : TRANS_RECV_PARSE_ERROR;
+    }
+    if (strcmp(message.topic, RULES_MQTT_TOPIC) == 0)
+    {
+        size_t plen = strlen(message.payload);
+        if (rules_buf == NULL || plen + 1U > rules_cap)
+        {
+            return TRANS_RECV_PARSE_ERROR;
+        }
+        memcpy(rules_buf, message.payload, plen + 1U);
+        return TRANS_RECV_RULES;
+    }
+    return TRANS_RECV_NO_DATA;
+}
+
+uint8_t transmission_nbiot_receive_control(control_cmd_t *out_cmd)
+{
+    return transmission_nbiot_receive_downlink(out_cmd, NULL, 0U);
 }

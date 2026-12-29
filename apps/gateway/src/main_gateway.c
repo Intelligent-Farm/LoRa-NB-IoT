@@ -2,9 +2,12 @@
  * @file    main_gateway.c
  * @brief   网关端（DEVICE_GATEWAY）主程序入口
  */
+#include "app_config.h"
 #include "buzzer.h"
 #include "control_gateway.h"
+#include "delay.h"
 #include "display_gateway.h"
+#include "edge_automation.h"
 #include "iwdg.h"
 #include "key.h"
 #include "lora_transmission.h"
@@ -30,10 +33,11 @@ int main(void)
 
     system_common_init();
 
-    /* 初始化通信与外部离线存储模块 */
+    /* 初始化通信、外部离线存储与断网边缘联动引擎 */
     transmission_lora_init();
     iwdg_feed();
     (void)storage_init();
+    (void)edge_automation_init(storage_get_flash_ops(), APP_EDGE_RULES_FLASH_ADDR);
     iwdg_feed();
     transmission_nbiot_init();
     iwdg_feed();
@@ -78,6 +82,9 @@ int main(void)
         if (lora_recv_status == TRANS_RECV_OK)
         {
             uint8_t nbiot_send_status;
+            control_cmd_t edge_cmds[5];
+            uint8_t edge_cnt;
+            uint8_t idx;
 
             display_gateway_update(&display_data, &comm_status, key_val);
             buzzer_beep_scene(BUZZER_SCENE_OK, BUZZER_MODE_INTERMITTENT, BUZZER_RHYTHM_FAST, 200);
@@ -98,6 +105,14 @@ int main(void)
                 {
                     display_error("NB Send Fail");
                 }
+            }
+
+            /* NB-IoT 离线且云端模式为自动时，由网关边缘引擎接管本地回差联动 */
+            edge_cnt = edge_automation_evaluate(&display_data, g_nb_mqtt_connected,
+                                                get_ms(), edge_cmds, 5U);
+            for (idx = 0U; idx < edge_cnt; idx++)
+            {
+                (void)control_gateway_enqueue_edge_cmd(&edge_cmds[idx]);
             }
         }
         else if (lora_recv_status == TRANS_RECV_ACK)

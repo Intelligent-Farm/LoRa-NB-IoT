@@ -266,3 +266,8 @@ storage_status_t storage_get_status(void)
 
     return status;
 }
+
+const offline_flash_ops_t *storage_get_flash_ops(void)
+{
+    return offline_queue_is_ready() ? &k_w25q64_ops : NULL;
+}

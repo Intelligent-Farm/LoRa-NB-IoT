@@ -53,7 +53,9 @@ void display_gateway_update(const sensor_data_t *data, const comm_status_t *comm
                  comm->nbiot_rssi != s_last_comm.nbiot_rssi ||
                  comm->flash_ready != s_last_comm.flash_ready ||
                  comm->cached_count != s_last_comm.cached_count ||
-                 comm->flash_jedec_id != s_last_comm.flash_jedec_id))
+                 comm->flash_jedec_id != s_last_comm.flash_jedec_id ||
+                 comm->edge_active != s_last_comm.edge_active ||
+                 comm->edge_rule_count != s_last_comm.edge_rule_count))
             {
                 need_refresh = 1U;
             }
@@ -94,7 +96,20 @@ void display_gateway_update(const sensor_data_t *data, const comm_status_t *comm
         if (comm != NULL)
         {
             oled_set_cursor(&oled, 0, 28);
-            oled_printf(&oled, "LoRa: %s", comm->lora_ready ? "Ready" : "Busy");
+            if (comm->edge_active)
+            {
+                oled_printf(&oled, "LoRa:%s EDGE:ON", comm->lora_ready ? "OK" : "BS");
+            }
+            else if (comm->edge_rule_count > 0U)
+            {
+                oled_printf(&oled, "LoRa:%s Rule:%u",
+                            comm->lora_ready ? "OK" : "BS",
+                            (unsigned int)comm->edge_rule_count);
+            }
+            else
+            {
+                oled_printf(&oled, "LoRa: %s", comm->lora_ready ? "Ready" : "Busy");
+            }
             oled_set_cursor(&oled, 0, 44);
             if (comm->nbiot_connected)
             {

@@ -17,6 +17,7 @@
 #define TRANS_RECV_NO_DATA     1 /**< 无新数据到达 */
 #define TRANS_RECV_PARSE_ERROR 2 /**< 接收到数据但 JSON 解析失败 */
 #define TRANS_RECV_ACK         3 /**< 接收到控制执行回执 ACK 帧 */
+#define TRANS_RECV_RULES       4 /**< 接收到云端边缘联动规则同步帧 */
 
 /**
  * @brief  网关通信链路综合状态结构体
@@ -28,6 +29,8 @@ typedef struct {
     uint8_t flash_ready;     /**< 外部 W25Q64 离线缓存就绪标志（1：正常，0：未接入或故障） */
     uint16_t cached_count;   /**< 外部 Flash 中待补传的离线记录条数 */
     uint32_t flash_jedec_id; /**< 最近一次自检读到的 W25Q64 24 位 JEDEC ID（异常诊断用） */
+    uint8_t edge_active;     /**< 网关断网边缘联动激活标志（1：离线接管中，0：待机/在线由云端主导） */
+    uint8_t edge_rule_count; /**< W25Q64/内存中已加载的有效边缘联动规则条数 */
 } comm_status_t;
 
 #endif // !SERVICES_TRANSMISSION_TYPES_H

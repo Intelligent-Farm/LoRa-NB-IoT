@@ -6,6 +6,7 @@
 #define APP_STORAGE_H
 
 #include <stdint.h>
+#include "offline_queue.h"
 #include "sensor_data.h"
 
 /* ==================== 存储状态码 ==================== */
@@ -72,5 +73,11 @@ uint8_t storage_flush_poll(uint8_t nb_online);
  * @return 离线存储状态结构体 storage_status_t
  */
 storage_status_t storage_get_status(void);
+
+/**
+ * @brief  获取底层 W25Q64 Flash 读写擦操作回调表（供边缘联动规则持久化复用）
+ * @return W25Q64 就绪时返回静态操作表指针；未就绪时返回 NULL
+ */
+const offline_flash_ops_t *storage_get_flash_ops(void);
 
 #endif /* APP_STORAGE_H */

@@ -3,6 +3,7 @@
  * @brief   网关端 LoRa、NB-IoT 与离线存储综合状态聚合实现
  */
 #include "transmission.h"
+#include "edge_automation.h"
 #include "lora_transmission.h"
 #include "nbiot_transmission.h"
 #include "storage.h"
@@ -21,6 +22,8 @@ comm_status_t get_comm_status(void)
     comm_status.flash_ready = storage_status.ready;
     comm_status.cached_count = storage_status.count;
     comm_status.flash_jedec_id = storage_status.jedec_id;
+    comm_status.edge_active = edge_automation_is_active(nbiot_status.connected);
+    comm_status.edge_rule_count = edge_automation_get_rule_count();
 
     return comm_status;
 }

@@ -122,6 +122,7 @@ $TargetMap = [ordered]@{
             'drivers/comm/nbiot',
             'drivers/hmi/encoder',
             'drivers/storage',
+            'services/automation',
             'services/storage',
             'services/transport/nbiot_transmission.c',
             'third_party/stm32f10x_stdperiph/src/stm32f10x_spi.c'
@@ -137,6 +138,7 @@ $TargetMap = [ordered]@{
             'bsp/spi',
             'drivers/comm/nbiot',
             'drivers/storage/w25q64',
+            'services/automation',
             'services/storage'
         )
         Excludes    = @(
@@ -169,6 +171,7 @@ $TargetMap = [ordered]@{
             'drivers/sensors',
             'drivers/comm/nbiot',
             'drivers/storage',
+            'services/automation',
             'services/storage',
             'services/transport/nbiot_transmission.c',
             'third_party/stm32f10x_stdperiph/src/stm32f10x_adc.c',
