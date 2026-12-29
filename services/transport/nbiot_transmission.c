@@ -15,9 +15,11 @@
 #define NBIOT_RECONNECT_INTERVAL_MS APP_NBIOT_RECONNECT_INTERVAL_MS
 #define NBIOT_SEND_FAIL_THRESHOLD APP_NBIOT_SEND_FAIL_THRESHOLD
 #define NBIOT_AT_PROBE_TIMEOUT_MS 300U /**< 断线重连前单次快速 AT 探活超时（毫秒） */
+#define NBIOT_PROBE_RESET_THRESHOLD 4U /**< 连续 AT 探活无响应达到此次数时执行一次硬复位自愈 */
 
 static uint8_t s_send_fail_count = 0;
 static uint8_t s_fast_reconn_fails = 0;
+static uint8_t s_probe_fail_count = 0;
 static uint32_t s_last_reconn_ms = 0;
 static uint8_t s_reconn_attempted = 0;
 static uint16_t s_mqtt_msgid = 1U;
@@ -113,13 +115,24 @@ uint8_t transmission_nbiot_maintain(void)
         return TRANS_BUSY;
     }
 
-    /* 先用 300ms 快速探活确认模块已上电有应答，避免模块断电时阻塞 20~50 秒导致丢弃 LoRa 离线帧 */
+    /* 先用 300ms 快速探活确认模块已上电有应答，避免模块断电时每轮阻塞 20~50 秒；
+     * 若连续探活失败达到阈值，则执行一次硬复位自愈以唤醒假死模组 */
     if (nbiot_at_probe(NBIOT_AT_PROBE_TIMEOUT_MS) != NBIOT_EOK)
     {
-        g_nb_mqtt_connected = 0U;
-        s_last_reconn_ms = get_ms();
-        s_reconn_attempted = 1U;
-        return TRANS_ERROR;
+        s_probe_fail_count++;
+        if (s_probe_fail_count < NBIOT_PROBE_RESET_THRESHOLD)
+        {
+            g_nb_mqtt_connected = 0U;
+            s_last_reconn_ms = get_ms();
+            s_reconn_attempted = 1U;
+            return TRANS_ERROR;
+        }
+        s_probe_fail_count = 0U;
+        s_fast_reconn_fails = 2U; /* 强制走完整硬复位流程 */
+    }
+    else
+    {
+        s_probe_fail_count = 0U;
     }
 
     oled_clear(&oled);
@@ -328,7 +341,7 @@ static uint8_t nbiot_mqtt_reconnect_fast(void)
 static uint8_t nbiot_startup(uint32_t baudrate)
 {
     uint8_t ret;
-    nbiot_csq_t csq;
+    nbiot_csq_t csq = {-1, -1};
 
     g_nb_mqtt_connected = 0;
 

@@ -750,6 +750,15 @@ uint8_t edge_automation_is_active(uint8_t nb_online)
     return (nb_online == 0U && s_ruleset.cloud_mode == 1U && s_ruleset.rule_count > 0U) ? 1U : 0U;
 }
 
+void edge_automation_invalidate_device_state(control_device_t device)
+{
+    uint8_t idx = (uint8_t)device;
+    if (idx >= (uint8_t)CONTROL_DEVICE_FAN && idx <= (uint8_t)CONTROL_DEVICE_RELAY)
+    {
+        s_dev_known[idx] = 0U;
+    }
+}
+
 uint8_t edge_automation_get_rule_count(void)
 {
     return s_ruleset.rule_count;

@@ -189,6 +189,7 @@ void JW01_UART_IRQHandler(void)
         {
             s_uart_rx_frame.err = 1U;
             TIM_SetCounter(s_tim_handle, 0);
+            TIM_ClearITPendingBit(s_tim_handle, TIM_IT_Update);
         }
         return;
     }
@@ -201,10 +202,12 @@ void JW01_UART_IRQHandler(void)
         {
             /* 当前帧已标记受损，丢弃后续字节并持续推迟超时直到线路空闲 */
             TIM_SetCounter(s_tim_handle, 0);
+            TIM_ClearITPendingBit(s_tim_handle, TIM_IT_Update);
         }
         else if (s_uart_rx_frame.len < JW01_UART_RX_BUF_SIZE - 1U)
         {
             TIM_SetCounter(s_tim_handle, 0);
+            TIM_ClearITPendingBit(s_tim_handle, TIM_IT_Update);
             if (s_uart_rx_frame.len == 0U)
             {
                 TIM_Cmd(s_tim_handle, ENABLE);
@@ -217,6 +220,7 @@ void JW01_UART_IRQHandler(void)
             /* 缓冲溢出：作废当前帧并等待线路空闲后复位 */
             s_uart_rx_frame.err = 1U;
             TIM_SetCounter(s_tim_handle, 0);
+            TIM_ClearITPendingBit(s_tim_handle, TIM_IT_Update);
         }
     }
 }
@@ -226,11 +230,11 @@ void JW01_UART_IRQHandler(void)
  */
 void JW01_TIM_IRQHandler(void)
 {
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
     if (TIM_GetITStatus(s_tim_handle, TIM_IT_Update) != RESET)
     {
         TIM_ClearITPendingBit(s_tim_handle, TIM_IT_Update);
-
-        __disable_irq();
         TIM_Cmd(s_tim_handle, DISABLE);
 
         /* 仅当无硬件错误/溢出、严格 6 字节定长帧、帧头 0x2C、累加和匹配且未超量程上限时更新缓存 */
@@ -257,6 +261,9 @@ void JW01_TIM_IRQHandler(void)
         s_uart_rx_frame.len = 0U;
         s_uart_rx_frame.finsh = 0U;
         s_uart_rx_frame.err = 0U;
+    }
+    if (primask == 0U)
+    {
         __enable_irq();
     }
 }

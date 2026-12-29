@@ -204,6 +204,7 @@ void LORA_UART_IRQHandler(void)
             /* 帧中途出现硬件错误：作废当前帧，刷新超时等待本帧结束后自动复位 */
             g_uart_rx_frame.err = 1U;
             TIM_SetCounter(g_tim_handle, 0);
+            TIM_ClearITPendingBit(g_tim_handle, TIM_IT_Update);
         }
         return;
     }
@@ -219,10 +220,12 @@ void LORA_UART_IRQHandler(void)
             {
                 /* 当前帧已标记作废，丢弃后续字节并持续推迟超时直到线路空闲 */
                 TIM_SetCounter(g_tim_handle, 0);
+                TIM_ClearITPendingBit(g_tim_handle, TIM_IT_Update);
             }
             else if (g_uart_rx_frame.len < LORA_UART_RX_BUF_SIZE - 1U)
             {
-                TIM_SetCounter(g_tim_handle, 0); /* 重置定时器 */
+                TIM_SetCounter(g_tim_handle, 0); /* 重置定时器并清除边界 UIF 竞态 */
+                TIM_ClearITPendingBit(g_tim_handle, TIM_IT_Update);
                 if (g_uart_rx_frame.len == 0U)
                 {
                     TIM_Cmd(g_tim_handle, ENABLE); /* 开启定时器 */
@@ -235,6 +238,7 @@ void LORA_UART_IRQHandler(void)
                 /* 缓冲溢出：作废当前帧并等待线路空闲后复位 */
                 g_uart_rx_frame.err = 1U;
                 TIM_SetCounter(g_tim_handle, 0);
+                TIM_ClearITPendingBit(g_tim_handle, TIM_IT_Update);
             }
         }
     }
@@ -245,10 +249,11 @@ void LORA_UART_IRQHandler(void)
  */
 void LORA_TIM_IRQHandler(void)
 {
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
     if (TIM_GetITStatus(g_tim_handle, TIM_IT_Update) != RESET)
     {
         TIM_ClearITPendingBit(g_tim_handle, TIM_IT_Update); /* 清除更新中断标志 */
-        __disable_irq();
         TIM_Cmd(g_tim_handle, DISABLE); /* 停止定时器 */
         if (g_uart_rx_frame.err != 0U)
         {
@@ -260,6 +265,9 @@ void LORA_TIM_IRQHandler(void)
         {
             g_uart_rx_frame.finsh = 1U; /* 仅无硬件错误的非空帧才标记接收完成 */
         }
+    }
+    if (primask == 0U)
+    {
         __enable_irq();
     }
 }

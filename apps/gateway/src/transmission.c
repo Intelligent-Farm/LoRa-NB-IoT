@@ -12,7 +12,7 @@
 
 comm_status_t get_comm_status(void)
 {
-    comm_status_t comm_status;
+    comm_status_t comm_status = {0};
     nbiot_status_t nbiot_status = transmission_nbiot_get_status();
     storage_status_t storage_status = storage_get_status();
 

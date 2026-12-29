@@ -623,21 +623,24 @@ uint8_t nbiot_is_attached(void)
 
 uint8_t nbiot_wait_attached(uint32_t timeout_ms)
 {
-    uint32_t start = get_ms();
+    uint32_t start;
 
     if (nbiot_attach_network() != NBIOT_EOK)
     {
         return NBIOT_ERROR;
     }
 
-    while ((get_ms() - start) < timeout_ms)
+    start = get_ms();
+    do
     {
         if (nbiot_is_attached() == NBIOT_EOK)
         {
             return NBIOT_EOK;
         }
+        iwdg_feed();
         delay_ms(1000);
-    }
+        iwdg_feed();
+    } while ((uint32_t)(get_ms() - start) < timeout_ms);
 
     return NBIOT_TIMEOUT;
 }

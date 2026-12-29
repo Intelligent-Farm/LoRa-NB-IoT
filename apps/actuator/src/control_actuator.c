@@ -7,18 +7,59 @@
 #include <string.h>
 #include "lora_transmission.h"
 
+#define CONTROL_ACK_QUEUE_CAP 6U /**< 待上报 LoRa 回执环形队列容量（覆盖全部 5 路执行器并防连按覆盖） */
+
 /**
  * @brief  执行器节点本地缓存的各通道开关状态与指令计数
  */
 static actuator_display_status_t s_actuator_state = {0};
-static control_ack_t s_pending_ack = {CONTROL_DEVICE_UNKNOWN, CONTROL_STATE_OFF, 0U}; /**< 待通过 LoRa 上报给网关的执行回执 */
-static uint8_t s_has_pending_ack = 0U;    /**< 是否存在尚未发送完成的回执（1：待发） */
+static control_ack_t s_ack_queue[CONTROL_ACK_QUEUE_CAP]; /**< 待通过 LoRa 上报给网关的执行回执环形队列 */
+static uint8_t s_ack_q_head = 0U;                        /**< 回执队列写索引 */
+static uint8_t s_ack_q_tail = 0U;                        /**< 回执队列读索引 */
+static uint8_t s_ack_q_count = 0U;                       /**< 当前排队待发送回执数 */
+
+/**
+ * @brief  向待上报 LoRa 回执队列入队一条回执（同设备原地更新为最新状态，满队时覆盖最旧项）
+ * @param[in] ack 待入队执行回执指针
+ */
+static void control_actuator_ack_push(const control_ack_t *ack)
+{
+    uint8_t i;
+
+    if (ack == NULL)
+    {
+        return;
+    }
+
+    for (i = 0U; i < s_ack_q_count; i++)
+    {
+        uint8_t idx = (uint8_t)((s_ack_q_tail + i) % CONTROL_ACK_QUEUE_CAP);
+        if (s_ack_queue[idx].device == ack->device)
+        {
+            s_ack_queue[idx].state = ack->state;
+            s_ack_queue[idx].ok = ack->ok;
+            return;
+        }
+    }
+
+    if (s_ack_q_count >= CONTROL_ACK_QUEUE_CAP)
+    {
+        s_ack_q_tail = (uint8_t)((s_ack_q_tail + 1U) % CONTROL_ACK_QUEUE_CAP);
+        s_ack_q_count--;
+    }
+
+    s_ack_queue[s_ack_q_head] = *ack;
+    s_ack_q_head = (uint8_t)((s_ack_q_head + 1U) % CONTROL_ACK_QUEUE_CAP);
+    s_ack_q_count++;
+}
 
 void control_actuator_init(void)
 {
     memset(&s_actuator_state, 0, sizeof(s_actuator_state));
-    memset(&s_pending_ack, 0, sizeof(s_pending_ack));
-    s_has_pending_ack = 0U;
+    memset(s_ack_queue, 0, sizeof(s_ack_queue));
+    s_ack_q_head = 0U;
+    s_ack_q_tail = 0U;
+    s_ack_q_count = 0U;
     /* 待外设硬件到位后，在此初始化风扇/水泵/补光灯/电磁阀/继电器底层驱动 */
 }
 
@@ -95,10 +136,11 @@ uint8_t control_actuator_toggle_local(control_device_t device, uint8_t sync_ack)
     s_actuator_state.cmd_count++;
     if (sync_ack != 0U)
     {
-        s_pending_ack.device = device;
-        s_pending_ack.state = next_state;
-        s_pending_ack.ok = 1U;
-        s_has_pending_ack = 1U;
+        control_ack_t ack;
+        ack.device = device;
+        ack.state = next_state;
+        ack.ok = 1U;
+        control_actuator_ack_push(&ack);
     }
 
     return 1U;
@@ -128,34 +170,36 @@ uint8_t control_actuator_poll(void)
     status = transmission_lora_receive_control(&command);
     if (status == TRANS_RECV_OK)
     {
-        s_pending_ack.device = command.device;
-        s_pending_ack.state = command.state;
+        control_ack_t ack;
+        ack.device = command.device;
+        ack.state = command.state;
 
         if (control_actuator_apply(command.device, command.state))
         {
             s_actuator_state.cmd_count++;
-            s_pending_ack.ok = 1U;
+            ack.ok = 1U;
         }
         else
         {
-            s_pending_ack.ok = 0U;
+            ack.ok = 0U;
             result = TRANS_ERROR;
         }
-        s_has_pending_ack = 1U;
+        control_actuator_ack_push(&ack);
     }
     else if (status != TRANS_RECV_NO_DATA)
     {
         result = TRANS_ERROR;
     }
 
-    if (s_has_pending_ack)
+    if (s_ack_q_count > 0U)
     {
-        status = transmission_lora_send_control_ack(&s_pending_ack);
+        status = transmission_lora_send_control_ack(&s_ack_queue[s_ack_q_tail]);
         if (status == TRANS_BUSY)
         {
             return (result == TRANS_ERROR) ? TRANS_ERROR : TRANS_BUSY;
         }
-        s_has_pending_ack = 0U;
+        s_ack_q_tail = (uint8_t)((s_ack_q_tail + 1U) % CONTROL_ACK_QUEUE_CAP);
+        s_ack_q_count--;
         if (status != TRANS_OK)
         {
             return TRANS_ERROR;

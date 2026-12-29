@@ -112,7 +112,10 @@ int main(void)
                                                 get_ms(), edge_cmds, 5U);
             for (idx = 0U; idx < edge_cnt; idx++)
             {
-                (void)control_gateway_enqueue_edge_cmd(&edge_cmds[idx]);
+                if (!control_gateway_enqueue_edge_cmd(&edge_cmds[idx]))
+                {
+                    edge_automation_invalidate_device_state(edge_cmds[idx].device);
+                }
             }
         }
         else if (lora_recv_status == TRANS_RECV_ACK)

@@ -12,9 +12,9 @@ static void si2c_send_stop(void);
  * @brief  软件 I2C 时序粗略微秒延时
  * @param[in] us 延时微秒数（空循环计数近似）
  */
-void delay(uint32_t us)
+static void delay(uint32_t us)
 {
-    for (uint32_t i = 0; i < 8 * us; i++)
+    for (volatile uint32_t i = 0; i < 8 * us; i++)
         ;
 }
 
@@ -25,15 +25,13 @@ static void si2c_hw_init(void)
 {
     GPIO_InitTypeDef gpio;
 
-    // #1. 使能SCL引脚的时钟
+    // #1. 先使能 SCL 与 SDA 所在 GPIO 端口时钟，再预置输出高电平
     SI2C_SCL_GPIO_CLK_ENABLE();
+    SI2C_SDA_GPIO_CLK_ENABLE();
 
-    // #2. 对SCL和SDA写1
+    // #2. 对 SCL 和 SDA 写 1（释放总线）
     SI2C_SCL_WRITE(1);
     SI2C_SDA_WRITE(1);
-
-    // #2. 使能SDA引脚的时钟
-    SI2C_SDA_GPIO_CLK_ENABLE();
 
     // #3. 初始化SCL引脚为输出开漏
     gpio.GPIO_Pin = SI2C_SCL_GPIO_PIN;
@@ -156,6 +154,9 @@ static uint8_t si2c_receive_byte(uint8_t Ack)
     }
 
     delay(2); // 延迟1/2周期
+    SI2C_SCL_WRITE(1); // 第 9 个时钟脉冲高电平，让从机采样 ACK/NAK
+    delay(2);
+    SI2C_SCL_WRITE(0);
 
     return ret;
 }

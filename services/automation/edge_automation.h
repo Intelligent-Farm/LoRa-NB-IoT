@@ -113,6 +113,12 @@ void edge_automation_notify_device_state(control_device_t device,
                                          uint32_t now_ms);
 
 /**
+ * @brief  清除某执行器通道的乐观缓存状态（在 LoRa 入队/发送失败或重传耗尽超时未获 ACK 时回滚）
+ * @param[in] device 目标执行器枚举
+ */
+void edge_automation_invalidate_device_state(control_device_t device);
+
+/**
  * @brief  根据最新传感器数据包评估断网边缘联动规则并产出待下发的控制指令列表
  * @param[in]  data      采集节点上报的传感器数据包指针
  * @param[in]  nb_online 当前 NB-IoT 在线状态（1：在线由云端接管，0：离线启用边缘自治）

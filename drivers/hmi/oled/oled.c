@@ -142,7 +142,7 @@ void oled_show(OLED_TypeDef *oled, int16_t x, int16_t y, uint32_t xms, const cha
     char format_buffer[64];
     va_list argptr;
     __va_start(argptr, format);
-    vsprintf(format_buffer, format, argptr);
+    vsnprintf(format_buffer, sizeof(format_buffer), format, argptr);
     __va_end(argptr);
     oled_draw_string(oled, format_buffer);
     oled_send_buffer(oled);
@@ -473,7 +473,7 @@ void oled_draw_string(OLED_TypeDef *oled, const char *str)
                 break;
             forth = forth & 0x3f;
 
-            unicode = ((uint32_t)first << 18) | ((uint32_t)second << 12) | ((uint32_t)second << 6) | forth;
+            unicode = ((uint32_t)first << 18) | ((uint32_t)second << 12) | ((uint32_t)third << 6) | forth;
 
             draw_charator(oled, unicode);
         }
@@ -505,7 +505,7 @@ void oled_printf(OLED_TypeDef *oled, const char *format, ...)
 
     va_list argptr;
     __va_start(argptr, format);
-    vsprintf(format_buffer, format, argptr);
+    vsnprintf(format_buffer, sizeof(format_buffer), format, argptr);
     __va_end(argptr);
     oled_draw_string(oled, format_buffer);
 }
@@ -578,7 +578,7 @@ uint16_t oled_get_str_width(OLED_TypeDef *oled, const char *str)
                 break;
             forth = forth & 0x3f;
 
-            unicode = ((uint32_t)first << 18) | ((uint32_t)second << 12) | ((uint32_t)second << 6) | forth;
+            unicode = ((uint32_t)first << 18) | ((uint32_t)second << 12) | ((uint32_t)third << 6) | forth;
 
             ret += get_glyph_width(oled, unicode);
         }

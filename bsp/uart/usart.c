@@ -60,49 +60,45 @@ uint8_t usart_receive_byte(USART_TypeDef *USARTx)
 
 __weak uint16_t usart_receive_bytes(USART_TypeDef *USARTx, uint8_t *pDataOut, uint16_t Size, int Timeout)
 {
-    uint32_t expireTime;
+    uint32_t start;
+    uint16_t i = 0;
 
-    systick_init();
-
-    if (Timeout >= 0)
+    if (pDataOut == NULL || Size == 0U)
     {
-        expireTime = get_ms() + Timeout; // 计算过期时间，过期时间 = 当前时间+Timeout
+        return 0U;
     }
 
-    uint16_t i = 0;
+    systick_init();
+    start = get_ms();
 
     do
     {
         if (USART_GetFlagStatus(USARTx, USART_FLAG_RXNE) == SET)
         {
-            pDataOut[i++] = USART_ReceiveData(USARTx);
+            pDataOut[i++] = (uint8_t)USART_ReceiveData(USARTx);
 
             if (i == Size)
                 break;
         }
-    } while (Timeout < 0 || get_us() < expireTime); // 判断是否超时
+    } while (Timeout < 0 || (uint32_t)(get_ms() - start) < (uint32_t)Timeout);
 
     return i;
 }
 
 int usart_receive_line(USART_TypeDef *USARTx, char *pStrOut, uint16_t MaxLength, uint16_t LineSeperator, int Timeout)
 {
-    // 如果最大长度都不足以装下行分隔符
-    // 就直接返回失败
-    if (MaxLength < 2 || ((LineSeperator == LINE_SEPERATOR_CRLF) && (MaxLength < 1)))
+    // 如果最大长度都不足以装下行分隔符与结尾 '\0'，直接返回失败
+    if (pStrOut == NULL || MaxLength < 2U ||
+        ((LineSeperator == LINE_SEPERATOR_CRLF) && (MaxLength < 3U)))
     {
         return -2;
     }
 
     int ret = -1;
-    uint32_t expireTime;
+    uint32_t start;
 
     systick_init(); // 要用到单片机当前时间，所以初始化延迟函数
-
-    if (Timeout >= 0)
-    {
-        expireTime = get_ms() + Timeout; // 计算过期时间，过期时间 = 当前时间+Timeout
-    }
+    start = get_ms();
 
     uint16_t i = 0;
 
@@ -135,7 +131,7 @@ int usart_receive_line(USART_TypeDef *USARTx, char *pStrOut, uint16_t MaxLength,
                 break;
             }
         }
-    } while (Timeout < 0 || get_ms() < expireTime); // 判断是否超时
+    } while (Timeout < 0 || (uint32_t)(get_ms() - start) < (uint32_t)Timeout);
 
     // 在字符串末尾增加'\0'
     if (i == MaxLength)

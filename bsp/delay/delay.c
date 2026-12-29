@@ -77,10 +77,12 @@ uint64_t get_us(void)
 
 void delay_us(uint32_t us)
 {
+    const uint64_t period_us = 4294967296000ULL; /* 2^32 ms * 1000 us/ms */
+    uint64_t start;
+
     systick_init();
+    start = get_us();
 
-    uint64_t expiredTime = get_us() + us + 1;
-
-    while (get_us() < expiredTime)
+    while (((get_us() + period_us - start) % period_us) < (uint64_t)us + 1ULL)
         ;
 }

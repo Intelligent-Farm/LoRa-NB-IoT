@@ -63,7 +63,11 @@ uint8_t display_error_is_holding(uint8_t dismiss)
 {
     if (dismiss != 0U)
     {
-        s_error_active = 0U;
+        if (s_error_active != 0U)
+        {
+            s_error_active = 0U;
+            s_force_refresh = 1U;
+        }
         return 0U;
     }
 
