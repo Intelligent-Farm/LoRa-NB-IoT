@@ -1,12 +1,33 @@
 /**
  * @file    display.c
- * @brief   多角色共用 OLED 显示基础能力实现（不包含任何单一角色专属状态）
+ * @brief   多角色共用 OLED 显示基础能力、页面调度适配与通用传感正文实现
  */
 #include "display.h"
+#include <stdarg.h>
+#include <stddef.h>
+#include <stdio.h>
+
+static const int16_t k_row_y[3] = {32, 46, 60}; /**< 正文 3 行标准纵坐标（像素） */
 
 static uint8_t s_force_refresh = 0U;
 static uint8_t s_error_active = 0U;
 static uint32_t s_error_since_ms = 0U;
+
+/**
+ * @brief  将 OLED 显存缓冲推送至屏幕（供 display_pager_hooks_t 绑定）
+ */
+static void display_oled_flush(void)
+{
+    oled_send_buffer(&oled);
+}
+
+/** @brief OLED 硬件默认页面调度回调表 */
+static const display_pager_hooks_t k_oled_pager_hooks = {
+    display_error_is_holding,
+    display_take_force_refresh,
+    display_draw_page_header,
+    display_oled_flush
+};
 
 void display_init(void)
 {
@@ -66,58 +87,88 @@ uint8_t display_take_force_refresh(void)
     return pending;
 }
 
+uint8_t display_pager_run(display_pager_t *pager, const void *ctx, display_nav_t nav)
+{
+    return display_pager_update(pager, ctx, nav, &k_oled_pager_hooks);
+}
+
 void display_draw_header(int16_t title_x, const char *title)
 {
     display_init();
     oled_set_cursor(&oled, title_x, 10);
-    oled_draw_string(&oled, title);
+    oled_draw_string(&oled, (title != NULL) ? title : "");
     oled_set_cursor(&oled, 0, 20);
     oled_draw_string(&oled, "==================");
 }
 
-void display_draw_env_page(const sensor_data_t *data)
+void display_draw_page_header(int16_t title_x, const char *title,
+                              uint8_t page_index, uint8_t page_count)
 {
-    display_draw_header(20, "Ambient   [1/3]");
-    if (data != NULL)
+    char header_buf[24];
+    const char *safe_title = (title != NULL) ? title : "";
+
+    if (page_count > 1U)
     {
-        oled_set_cursor(&oled, 0, 32);
-        oled_printf(&oled, "Temp: %.1f C", data->air_temp);
-        oled_set_cursor(&oled, 0, 44);
-        oled_printf(&oled, "Light: %.1f lux", data->light);
-        oled_set_cursor(&oled, 0, 58);
-        oled_printf(&oled, "AirHumi: %.1f %%RH", data->air_humi);
+        (void)snprintf(header_buf, sizeof(header_buf), "%s [%u/%u]",
+                       safe_title,
+                       (unsigned int)(page_index + 1U),
+                       (unsigned int)page_count);
     }
     else
     {
-        oled_set_cursor(&oled, 0, 32);
-        oled_draw_string(&oled, "Temp: N/A");
-        oled_set_cursor(&oled, 0, 44);
-        oled_draw_string(&oled, "Light: N/A");
-        oled_set_cursor(&oled, 0, 58);
-        oled_draw_string(&oled, "AirHumi: N/A");
+        (void)snprintf(header_buf, sizeof(header_buf), "%s", safe_title);
+    }
+
+    display_draw_header(title_x, header_buf);
+}
+
+void display_draw_row(uint8_t row, const char *fmt, ...)
+{
+    char line_buf[32];
+    va_list args;
+
+    if (row >= 3U || fmt == NULL)
+    {
+        return;
+    }
+
+    va_start(args, fmt);
+    (void)vsnprintf(line_buf, sizeof(line_buf), fmt, args);
+    va_end(args);
+
+    oled_set_cursor(&oled, 0, k_row_y[row]);
+    oled_draw_string(&oled, line_buf);
+}
+
+void display_render_env_body(const sensor_data_t *data)
+{
+    if (data != NULL)
+    {
+        display_draw_row(DISPLAY_ROW_0, "Temp: %.1f C", data->air_temp);
+        display_draw_row(DISPLAY_ROW_1, "Light: %.1f lux", data->light);
+        display_draw_row(DISPLAY_ROW_2, "AirHumi: %.1f %%RH", data->air_humi);
+    }
+    else
+    {
+        display_draw_row(DISPLAY_ROW_0, "Temp: N/A");
+        display_draw_row(DISPLAY_ROW_1, "Light: N/A");
+        display_draw_row(DISPLAY_ROW_2, "AirHumi: N/A");
     }
 }
 
-void display_draw_soil_page(const sensor_data_t *data)
+void display_render_soil_body(const sensor_data_t *data)
 {
-    display_draw_header(12, "Subsurface [2/3]");
     if (data != NULL)
     {
-        oled_set_cursor(&oled, 0, 32);
-        oled_printf(&oled, "PH: %.1f", data->ph);
-        oled_set_cursor(&oled, 0, 44);
-        oled_printf(&oled, "CO2: %hu ppm", data->co2);
-        oled_set_cursor(&oled, 0, 58);
-        oled_printf(&oled, "SoilHumi: %.1f %%", data->soil_humi);
+        display_draw_row(DISPLAY_ROW_0, "PH: %.1f", data->ph);
+        display_draw_row(DISPLAY_ROW_1, "CO2: %hu ppm", data->co2);
+        display_draw_row(DISPLAY_ROW_2, "SoilHumi: %.1f %%", data->soil_humi);
     }
     else
     {
-        oled_set_cursor(&oled, 0, 32);
-        oled_draw_string(&oled, "PH  : N/A");
-        oled_set_cursor(&oled, 0, 44);
-        oled_draw_string(&oled, "CO2 : N/A");
-        oled_set_cursor(&oled, 0, 58);
-        oled_draw_string(&oled, "Soil: N/A");
+        display_draw_row(DISPLAY_ROW_0, "PH  : N/A");
+        display_draw_row(DISPLAY_ROW_1, "CO2 : N/A");
+        display_draw_row(DISPLAY_ROW_2, "Soil: N/A");
     }
 }
 

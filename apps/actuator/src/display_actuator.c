@@ -1,101 +1,109 @@
 /**
  * @file    display_actuator.c
- * @brief   执行器节点（DEVICE_ACTUATOR）专属 OLED 显示实现
+ * @brief   执行器节点（DEVICE_ACTUATOR）专属 OLED 表驱动多页显示实现
  */
 #include "display_actuator.h"
+#include <stddef.h>
 #include <string.h>
+#include "key.h"
 
-static actuator_display_status_t s_last_status = {0};                /**< 上次已刷新的执行器状态快照 */
-static actuator_display_page_t s_last_page = ACTUATOR_PAGE_LINK;     /**< 上次已显示的页面编号 */
-static actuator_display_page_t s_current_page = ACTUATOR_PAGE_STATE; /**< 当前激活的执行器显示页 */
-static uint8_t s_first_call = 1U;                                    /**< 首次刷新标志（1：强制首次重绘） */
+static actuator_display_status_t s_last_status = {0}; /**< 上次已刷新的执行器状态快照 */
+static display_pager_t s_actuator_pager;              /**< 执行器端页面调度器实例 */
+static uint8_t s_pager_inited = 0U;                   /**< 调度器初始化标志 */
 
-void display_actuator_update(const actuator_display_status_t *status, uint8_t key_value)
+/**
+ * @brief  判断执行器状态相对上次快照是否发生变化
+ * @param[in] ctx 指向 actuator_display_status_t 的上下文指针
+ * @retval 1 状态变化
+ * @retval 0 无需刷新
+ */
+static uint8_t actuator_status_dirty(const void *ctx)
 {
-    uint8_t key_switched = 0U;
-    uint8_t need_refresh = 0U;
-
-    if (key_value == KEY1_PRES)
+    const actuator_display_status_t *status = (const actuator_display_status_t *)ctx;
+    if (status == NULL)
     {
-        s_current_page = (actuator_display_page_t)((s_current_page + 1U) % 2U);
-        key_switched = 1U;
+        return 0U;
     }
+    return (memcmp(status, &s_last_status, sizeof(s_last_status)) != 0) ? 1U : 0U;
+}
 
-    if (display_error_is_holding(key_switched))
-    {
-        return;
-    }
-
-    if (s_first_call || display_take_force_refresh() || s_current_page != s_last_page)
-    {
-        need_refresh = 1U;
-        s_first_call = 0U;
-    }
-    else if (status != NULL && memcmp(status, &s_last_status, sizeof(s_last_status)) != 0)
-    {
-        need_refresh = 1U;
-    }
-
-    if (!need_refresh)
-    {
-        return;
-    }
-
+/**
+ * @brief  提交执行器状态快照
+ * @param[in] ctx 指向 actuator_display_status_t 的上下文指针
+ */
+static void actuator_commit_status(const void *ctx)
+{
+    const actuator_display_status_t *status = (const actuator_display_status_t *)ctx;
     if (status != NULL)
     {
         s_last_status = *status;
     }
-    s_last_page = s_current_page;
+}
 
-    switch (s_current_page)
+/**
+ * @brief  渲染执行器 5 路开关与旋钮光标页正文
+ * @param[in] ctx 指向 actuator_display_status_t 的上下文指针
+ */
+static void actuator_render_state(const void *ctx)
+{
+    const actuator_display_status_t *status = (const actuator_display_status_t *)ctx;
+
+    if (status == NULL)
     {
-    case ACTUATOR_PAGE_STATE:
-        display_draw_header(12, "Actuator [1/2]");
-        if (status != NULL)
-        {
-            oled_set_cursor(&oled, 0, 32);
-            oled_printf(&oled, "%cFan:%s %cPmp:%s",
-                        (status->selected_index == 0U) ? '>' : ' ',
-                        status->fan_on ? "ON " : "OFF",
-                        (status->selected_index == 1U) ? '>' : ' ',
-                        status->pump_on ? "ON " : "OFF");
-            oled_set_cursor(&oled, 0, 46);
-            oled_printf(&oled, "%cLgt:%s %cVlv:%s",
-                        (status->selected_index == 2U) ? '>' : ' ',
-                        status->light_on ? "ON " : "OFF",
-                        (status->selected_index == 3U) ? '>' : ' ',
-                        status->valve_on ? "ON " : "OFF");
-            oled_set_cursor(&oled, 0, 60);
-            oled_printf(&oled, "%cRly:%s",
-                        (status->selected_index == 4U) ? '>' : ' ',
-                        status->relay_on ? "ON " : "OFF");
-        }
-        else
-        {
-            oled_set_cursor(&oled, 0, 40);
-            oled_draw_string(&oled, "State: N/A");
-        }
-        break;
-
-    case ACTUATOR_PAGE_LINK:
-        display_draw_header(10, "Actu LoRa [2/2]");
-        if (status != NULL)
-        {
-            oled_set_cursor(&oled, 0, 34);
-            oled_printf(&oled, "LoRa: %s", status->lora_ready ? "Ready" : "Busy");
-            oled_set_cursor(&oled, 0, 52);
-            oled_printf(&oled, "Cmd RX: %lu", (unsigned long)status->cmd_count);
-        }
-        else
-        {
-            oled_set_cursor(&oled, 0, 40);
-            oled_draw_string(&oled, "LoRa: ?");
-        }
-        break;
-
-    default:
-        break;
+        display_draw_row(DISPLAY_ROW_1, "State: N/A");
+        return;
     }
 
-    oled_send_buffer(&oled);
+    display_draw_row(DISPLAY_ROW_0, "%cFan:%s %cPmp:%s",
+                     (status->selected_index == 0U) ? '>' : ' ',
+                     status->fan_on ? "ON " : "OFF",
+                     (status->selected_index == 1U) ? '>' : ' ',
+                     status->pump_on ? "ON " : "OFF");
+    display_draw_row(DISPLAY_ROW_1, "%cLgt:%s %cVlv:%s",
+                     (status->selected_index == 2U) ? '>' : ' ',
+                     status->light_on ? "ON " : "OFF",
+                     (status->selected_index == 3U) ? '>' : ' ',
+                     status->valve_on ? "ON " : "OFF");
+    display_draw_row(DISPLAY_ROW_2, "%cRly:%s",
+                     (status->selected_index == 4U) ? '>' : ' ',
+                     status->relay_on ? "ON " : "OFF");
+}
+
+/**
+ * @brief  渲染执行器 LoRa 接收状态与累计指令页正文
+ * @param[in] ctx 指向 actuator_display_status_t 的上下文指针
+ */
+static void actuator_render_link(const void *ctx)
+{
+    const actuator_display_status_t *status = (const actuator_display_status_t *)ctx;
+
+    if (status == NULL)
+    {
+        display_draw_row(DISPLAY_ROW_1, "LoRa: ?");
+        return;
+    }
+
+    display_draw_row(DISPLAY_ROW_0, "LoRa: %s", status->lora_ready ? "Ready" : "Busy");
+    display_draw_row(DISPLAY_ROW_2, "Cmd RX: %lu", (unsigned long)status->cmd_count);
+}
+
+/** @brief 执行器节点静态页面表（增删页面仅需增删本表条目，页码 [x/N] 自动更新） */
+static const display_page_desc_t k_actuator_pages[] = {
+    {"Actuator",  12, actuator_status_dirty, actuator_commit_status, actuator_render_state},
+    {"Actu LoRa", 10, actuator_status_dirty, actuator_commit_status, actuator_render_link}
+};
+
+void display_actuator_update(const actuator_display_status_t *status, uint8_t key_value)
+{
+    display_nav_t nav = (key_value == KEY1_PRES) ? DISPLAY_NAV_NEXT : DISPLAY_NAV_NONE;
+
+    if (s_pager_inited == 0U)
+    {
+        display_pager_init(&s_actuator_pager, k_actuator_pages,
+                           (uint8_t)(sizeof(k_actuator_pages) / sizeof(k_actuator_pages[0])),
+                           (uint8_t)ACTUATOR_PAGE_STATE);
+        s_pager_inited = 1U;
+    }
+
+    (void)display_pager_run(&s_actuator_pager, status, nav);
 }
