@@ -273,8 +273,9 @@ static uint8_t nbiot_mqtt_reconnect_fast(void)
 {
     uint8_t ret;
 
-    /* 0. 模块若刚重新上电，关闭默认回显以确保后续响应解析干净 */
+    /* 0. 模块若刚重新上电，关闭回显并禁用 PSM/eDRX/PMU 睡眠确保下行随时可达 */
     (void)nbiot_echo_config(NBIOT_DISABLE);
+    (void)nbiot_disable_sleep();
 
     /* 1. 尝试关闭残留 socket（即使已关闭也继续） */
     nbiot_mqtt_close(NBIOT_MQTT_SOCKET_ID);
@@ -291,7 +292,8 @@ static uint8_t nbiot_mqtt_reconnect_fast(void)
         iwdg_feed();
     }
 
-    /* 3. 重新建立 TCP/MQTT 会话并订阅控制主题 */
+    /* 3. 配置短 MQTT 心跳保活，重新建立 TCP/MQTT 会话并订阅控制主题 */
+    (void)nbiot_mqtt_set_keepalive(NBIOT_MQTT_SOCKET_ID, APP_NBIOT_MQTT_KEEPALIVE_S);
     ret = nbiot_mqtt_open(NBIOT_MQTT_SOCKET_ID, NBIOT_MQTT_HOST, NBIOT_MQTT_PORT);
     if (ret != NBIOT_EOK)
         return ret;
@@ -358,6 +360,10 @@ static uint8_t nbiot_startup(uint32_t baudrate)
     oled_draw_string(&oled, "NB OK!");
     oled_send_buffer(&oled); // 立即刷新
 
+    /* 在网络附着前关闭 PSM/eDRX/PMU 睡眠，使附着协商直接生效，防止无上行时下行指令阻塞 */
+    (void)nbiot_disable_sleep();
+    iwdg_feed();
+
     // 2. 附着网络并轮询 AT+CGATT? 确认附着完成（最长 20 秒）
     ret = nbiot_wait_attached(NBIOT_ATTACH_TIMEOUT_MS);
     if (ret != NBIOT_EOK)
@@ -384,6 +390,9 @@ static uint8_t nbiot_startup(uint32_t baudrate)
     delay_ms(1500);
     iwdg_feed();
     nbiot_mqtt_close(NBIOT_MQTT_SOCKET_ID);
+
+    /* 配置短 MQTT 保活心跳（30s），即使采集节点离线也能维持蜂窝下行通路活跃 */
+    (void)nbiot_mqtt_set_keepalive(NBIOT_MQTT_SOCKET_ID, APP_NBIOT_MQTT_KEEPALIVE_S);
 
     // 4. 打开 MQTT 连接（socket），若首次因网络刚就绪或旧会话未清失败则自动重试一次
     ret = nbiot_mqtt_open(NBIOT_MQTT_SOCKET_ID, NBIOT_MQTT_HOST, NBIOT_MQTT_PORT);

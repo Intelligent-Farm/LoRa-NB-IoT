@@ -42,6 +42,17 @@ int nbiot_proto_escape_json(char *dst, size_t dst_len, const char *src);
 int nbiot_proto_build_echo(nbiot_enable_t enable, char *buf, size_t size);
 
 /**
+ * @brief  构建 MQTT 保活周期配置命令（`AT+ECMTCFG="keepalive",<socket_id>,<keepalive_s>`）
+ * @param[in]  socket_id   MQTT 客户端 socket 编号
+ * @param[in]  keepalive_s 保活周期（秒，合法范围 0 ~ 3600）
+ * @param[out] buf         输出缓冲区
+ * @param[in]  size        缓冲区总容量（字节）
+ * @return 写入的指令长度（`>= 0`）；参数非法或缓冲区不足时返回 -1
+ */
+int nbiot_proto_build_mqtt_keepalive(uint8_t socket_id, uint16_t keepalive_s,
+                                     char *buf, size_t size);
+
+/**
  * @brief  构建打开 MQTT TCP 连接指令（`AT+ECMTOPEN`）
  * @param[in]  socket_id MQTT 客户端 socket 编号
  * @param[in]  host      服务器主机名或 IP 地址

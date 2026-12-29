@@ -140,7 +140,25 @@ uint8_t nbiot_is_attached(void);
  */
 uint8_t nbiot_wait_attached(uint32_t timeout_ms);
 
+/**
+ * @brief  关闭 GA7 模组 PSM / eDRX / PMU 睡眠模式，保证无上行期间云端下行指令随时可达
+ * @retval NBIOT_EOK   全部休眠禁用指令均应答 OK
+ * @retval NBIOT_ERROR 至少一条指令失败或超时（不阻断后续业务）
+ */
+uint8_t nbiot_disable_sleep(void);
+
 /* ---------- MQTT 操作 ---------- */
+
+/**
+ * @brief  配置指定 MQTT socket 的保活心跳周期（`AT+ECMTCFG="keepalive"`）
+ * @param[in] socket_id   MQTT 客户端 socket 编号
+ * @param[in] keepalive_s 心跳保活周期（秒，范围 0 ~ 3600）
+ * @retval NBIOT_EOK     配置成功
+ * @retval NBIOT_EINVAL  参数非法
+ * @retval NBIOT_ERROR   模块返回错误
+ * @retval NBIOT_TIMEOUT 等待应答超时
+ */
+uint8_t nbiot_mqtt_set_keepalive(uint8_t socket_id, uint16_t keepalive_s);
 
 /**
  * @brief  打开 NB-IoT MQTT TCP 网络连接

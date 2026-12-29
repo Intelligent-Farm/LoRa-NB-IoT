@@ -45,7 +45,7 @@
 #endif
 
 #define APP_LORA_WLRATE     LORA_WLRATE_19K2        /**< 空中速率 19.2 kbps */
-#define APP_LORA_TPOWER     LORA_TPOWER_MAX         /**< 最大发射功率档位（T22 为 22 dBm） */
+#define APP_LORA_TPOWER     LORA_TPOWER_LOW         /**< 低功率档位（T22 为 10 dBm / ~30 mA，3.3V 供电稳健且避免近距饱和） */
 #define APP_LORA_TMODE      LORA_TMODE_DT           /**< 定点传输模式（地址+信道定向直达） */
 #define APP_LORA_PACKET_LEN LORA_PACKET_240B        /**< 单包分包上限 240 字节 */
 #define APP_LORA_LBT        LORA_DISABLE            /**< 关闭 LBT 避免近距离部署触发 2 秒退避延迟（定点模式 + 1.2s 重传保底） */
@@ -63,6 +63,7 @@
 #define APP_NBIOT_MQTT_CLIENT_ID        "myClient123"
 #define APP_NBIOT_MQTT_USERNAME         "user1"
 #define APP_NBIOT_MQTT_PASSWORD         "pass123"
+#define APP_NBIOT_MQTT_KEEPALIVE_S      30U    /**< MQTT 心跳保活周期（秒，缩短至 30s 防止无上行时蜂窝下行进入休眠） */
 
 #define APP_NBIOT_TOPIC_SENSOR          "farm/sensor/collect"
 #define APP_NBIOT_TOPIC_CONTROL         "farm/control/set"

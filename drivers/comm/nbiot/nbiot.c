@@ -642,6 +642,39 @@ uint8_t nbiot_wait_attached(uint32_t timeout_ms)
     return NBIOT_TIMEOUT;
 }
 
+uint8_t nbiot_disable_sleep(void)
+{
+    uint8_t ok = 1U;
+
+    /* 关闭 PSM 省电模式（AT+CPSMS=0，防止空闲时关闭射频接收机） */
+    if (nbiot_send_at_cmd("AT+CPSMS=0", "OK", 1500U) != NBIOT_EOK)
+    {
+        ok = 0U;
+    }
+    /* 关闭 NB-S1 eDRX 扩展不连续接收（AT+CEDRXS=0,5，避免数十秒寻呼延迟） */
+    if (nbiot_send_at_cmd("AT+CEDRXS=0,5", "OK", 1500U) != NBIOT_EOK)
+    {
+        ok = 0U;
+    }
+    /* 关闭芯片 PMU 睡眠（AT+ECPMUCFG=0，保持串口与下行 URC 随时唤醒） */
+    if (nbiot_send_at_cmd("AT+ECPMUCFG=0", "OK", 1500U) != NBIOT_EOK)
+    {
+        ok = 0U;
+    }
+
+    return ok ? NBIOT_EOK : NBIOT_ERROR;
+}
+
+uint8_t nbiot_mqtt_set_keepalive(uint8_t socket_id, uint16_t keepalive_s)
+{
+    if (nbiot_proto_build_mqtt_keepalive(socket_id, keepalive_s,
+                                         s_at_cmd_buf, sizeof(s_at_cmd_buf)) < 0)
+    {
+        return NBIOT_EINVAL;
+    }
+    return nbiot_send_at_cmd(s_at_cmd_buf, "OK", NBIOT_AT_TIMEOUT);
+}
+
 uint8_t nbiot_mqtt_open(uint8_t socket_id, const char *host, uint16_t port)
 {
     if (nbiot_proto_build_mqtt_open(socket_id, host, port,

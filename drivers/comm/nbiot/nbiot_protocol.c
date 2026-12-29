@@ -321,6 +321,17 @@ int nbiot_proto_build_echo(nbiot_enable_t enable, char *buf, size_t size)
     return nbiot_proto_format(buf, size, "ATE%d", (int)enable);
 }
 
+int nbiot_proto_build_mqtt_keepalive(uint8_t socket_id, uint16_t keepalive_s,
+                                     char *buf, size_t size)
+{
+    if (keepalive_s > 3600U)
+    {
+        return -1;
+    }
+    return nbiot_proto_format(buf, size, "AT+ECMTCFG=\"keepalive\",%u,%u",
+                              (unsigned int)socket_id, (unsigned int)keepalive_s);
+}
+
 int nbiot_proto_build_mqtt_open(uint8_t socket_id, const char *host, uint16_t port,
                                 char *buf, size_t size)
 {
