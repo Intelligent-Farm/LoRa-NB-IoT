@@ -1,6 +1,6 @@
 # 智能农业监测与控制系统（STM32 LoRa / NB-IoT 下位机）
 
-基于 **STM32F103C8T6** 的分布式智慧农业监测与控制下位机固件工程。系统采用 **采集节点 + 网关端 + 执行器节点** 的三角色架构，通过 LoRa 实现田间局域无线通信，通过 NB-IoT（MQTT）接入云端 EMQX 代理，并支持网关侧 W25Q64 断网离线缓存与自动补传，完成环境数据自动采集上报与云端指令远程下行控制。
+基于 **STM32F103C8T6** 的分布式智慧农业监测与控制下位机固件工程。系统采用 **采集节点 + 网关端 + 执行器节点** 三角色架构，通过 **亿佰特 E22-400T22D LoRa** 实现田间定点无线通信，通过 **GA7 NB-IoT（MQTT）** 接入云端 EMQX 代理，并集成 **W25Q64 断网离线缓存 + 断网边缘自动联动 + 表驱动 OLED 人机交互**，实现感知、存储、自治与远程控制的完整闭环。
 
 ---
 
@@ -8,37 +8,35 @@
 
 ```mermaid
 flowchart LR
-    subgraph Field["田间节点（STM32F103C8T6）"]
-        N["采集节点<br/>DEVICE_NODE<br/>5路传感器 + OLED"]
-        A["执行器节点<br/>DEVICE_ACTUATOR<br/>LoRa + 5路执行通道"]
+    subgraph Field["田间终端（STM32F103C8T6）"]
+        N["采集节点<br/>DEVICE_NODE (0x0002)<br/>5路传感器 + OLED"]
+        A["执行器节点<br/>DEVICE_ACTUATOR (0x0003)<br/>EC11旋钮 + OLED + 5路通道"]
     end
 
-    G["网关端<br/>DEVICE_GATEWAY<br/>LoRa + NB-IoT + W25Q64 + OLED"]
-    C["云端 EMQX Broker<br/>+ 上位机 Web 仪表板"]
+    G["网关端<br/>DEVICE_GATEWAY (0x0001)<br/>LoRa + NB-IoT + W25Q64 + 边缘联动"]
+    C["云端 EMQX Broker<br/>+ 上位机 Web 平台"]
 
-    N -- "LoRa 上行传感 JSON（3s）" --> G
+    N -- "LoRa 定点上行 JSON（3s，含 health 掩码）" --> G
     G -- "NB-IoT MQTT Publish<br/>farm/sensor/collect" --> C
-    C -- "NB-IoT MQTT Subscribe<br/>farm/control/set" --> G
-    G -- "LoRa 下行控制 JSON" --> A
+    C -- "NB-IoT MQTT Subscribe<br/>farm/control/set & rules" --> G
+    G -- "LoRa 定点下行控制 JSON" --> A
     A -- "LoRa 执行回执 ACK" --> G
+    G -- "NB-IoT MQTT Publish<br/>farm/control/ack" --> C
 ```
 
 ---
 
 ## 工程核心特性
 
-- **标准嵌入式 5 层架构**：按 `third_party` → `bsp` → `drivers` → `services` → `apps` 严格分层，协议编解码（`lora_protocol` / `nbiot_protocol` / `sensor_protocol` / `control_protocol`）与硬件驱动完全解耦。
-- **单工程多目标隔离编译**：基于 `flash.ps1` 单一真源自动同步 `.eide/eide.yml`，按 `DEVICE_NODE` / `DEVICE_GATEWAY` / `DEVICE_ACTUATOR` 目标精确裁剪外设库、传感器、存储与通信模块源码，互不污染。
-- **角色独立 OLED 人机界面**：共用底层显示基座（`services/ui/display`），各角色独立维护专属页面（采集端不显示 NB-IoT 信息，网关端实时刷新 `NB CSQ`），支持按键切页与异常提示自动恢复。
-- **通信与中断可靠性加固**：
-  - LoRa / NB-IoT / JW01 三路串口均启用 RX 内部上拉（`GPIO_Mode_IPU`）、硬件错误标志（`ORE`/`NE`/`FE`/`PE`）过滤、分离 `volatile` 状态与原子复位接收缓冲。
-  - **独立看门狗（IWDG，12s）**：覆盖 `node`/`gateway`/`actuator` 全角色，记录看门狗复位源，仅在主循环与有界协议等待中喂狗，遇异常卡死自动复位恢复。
-  - **硬件 I2C 死锁解锁与采集单路容错**：`bsp/hi2c` 全步骤带 20ms 超时与 9 脉冲总线自恢复；5 路传感器支持单路重试与故障隔离，单路故障不阻断其余健康通道上报。
-  - **下行控制 ACK 回执闭环**：执行器执行后通过 LoRa 回传 `{"ack":1,...}`，网关自动区分传感帧与 ACK 帧，并通过 NB-IoT 发布至 `farm/control/ack`（带 `BUSY` 缓存重试与 LoRa 重传）。
-  - **W25Q64 断网离线缓存与补传**：网关端集成硬件 SPI1 + W25Q64（64KB / 1024 条掉电安全环形队列），NB-IoT 断网期间自动落盘缓存，复网后按真实历史时间戳节流补传。
-  - NB-IoT 内置断线/连续 3 次发布失败后的 15 秒节流自动重连机制（快速重连失败 2 次自动升级为硬复位 + 重新附着）。
-  - 主循环采用 `__WFI()` 中断唤醒休眠，SysTick 1ms 中断锁存按键事件。
-- **三 ST-Link 同时在线自动烧录**：按 ST-Link 序列号自动匹配目标板卡，并校验 Cortex-M3 内核修订号（`r2p0` / `r1p1` / `r2p1`）防插反烧错。
+- **标准嵌入式 5 层架构**：按 `third_party` → `bsp` → `drivers` → `services` → `apps` 严格分层，核心协议编解码、离线队列、边缘联动与分页调度完全脱离硬件，支持宿主机 GCC 全模拟单元测试（8 套套件、1,088+ 断言）。
+- **单工程三目标隔离编译与三 ST-Link 自动烧录**：基于 `flash.ps1` 单一真源同步 `.eide/eide.yml`，按 `DEVICE_NODE` / `DEVICE_GATEWAY` / `DEVICE_ACTUATOR` 精确裁剪源码，并按 ST-Link 序列号 + Cortex-M3 内核修订号防烧错。
+- **表驱动多页 OLED 人机交互**：`services/ui/display_pager` 统一管理页码 `[x/N]`、脏检测与错误驻留横幅，三端各自注册静态页面表；网关端支持 `Rules [4/4]` 规则详情页（`KEY0` 短按切条），执行端集成 `TIM4` 硬件正交 `EC11` 旋钮选通道 + `KEY1` 长按本地翻转同步云端。
+- **高可靠通信与容错机制**：
+  - **E22-400T22D 定点通信**：CH23（433.125 MHz）、19.2 kbps、`LORA_TPOWER_LOW`（10 dBm 近距稳态功率，避免接收饱和）、配置模式自动切 9600/115200 波特率。
+  - **GA7 NB-IoT 稳定在线**：开机关闭 PSM/eDRX/深休眠、30s MQTT Keepalive 保活下行链路，支持 15s 节流重连与连续 AT 探活失败后的硬件复位自愈。
+  - **全链路双向队列与回执闭环**：网关与执行端均采用 6 槽按设备去重环形 ACK 队列，配合 1.2s LoRa 自动重传与乐观状态失败回滚。
+  - **W25Q64 断网缓存与边缘自治**：64 KB（1024 条）掉电安全离线传感队列 + 独立 4 KB CRC-32 扇区持久化最多 8 条回差联动规则；NB-IoT 断网且处于自动模式时网关自动接管，现场手动翻转触发 60 秒人工优先退避。
+  - **看门狗与总线容错**：全角色 12s 独立看门狗（IWDG）、硬件 I2C 20ms 超时与 9 脉冲总线自恢复、5 路传感器独立重试与健康掩码上报、三路串口 PRIMASK 临界区保护与帧间隔定时器防误触发。
 
 ---
 
@@ -46,41 +44,31 @@ flowchart LR
 
 ```text
 LoRa-NB-IoT/
-├── third_party/                    # L1 厂商/第三方库
-│   ├── cmsis/                      #   startup_stm32f10x_md.s、system_stm32f10x.c/h
-│   └── stm32f10x_stdperiph/        #   STM32F10x 标准外设库（inc/、src/）
-├── bsp/                            # L2 片上外设 BSP
-│   ├── adc/                        #   ADC1 采样封装（仅 node 编译）
-│   ├── delay/                      #   SysTick 毫秒/微秒延时与 get_ms() 时基
-│   ├── hi2c/                       #   硬件 I2C 带超时读写与 9 脉冲总线解锁（仅 node 编译）
-│   ├── iwdg/                       #   独立看门狗（IWDG）初始化、喂狗与复位源检测
-│   ├── si2c/                       #   软件模拟 I2C（OLED 专用）
-│   ├── spi/                        #   硬件 SPI 主机封装（仅 gateway 编译）
-│   ├── sys/                        #   系统时钟配置（72MHz）与位带宏
-│   └── uart/                       #   基础串口封装
+├── third_party/                    # L1 厂商库（CMSIS、STM32F10x StdPeriph）
+├── bsp/                            # L2 片上外设 BSP（adc/delay/hi2c/iwdg/si2c/spi/sys/uart）
 ├── drivers/                        # L3 外设与通信模块驱动
-│   ├── hmi/                        #   共用人机交互：oled/、key/、buzzer/、led/
-│   ├── sensors/                    #   采集端 5 路传感器（仅 node 编译）：bh1750/、sht30/、sh393/、ph4052/、jw01/
-│   ├── storage/                    #   外部 Flash 驱动（仅 gateway 编译）：w25q64/
-│   ├── actuators/                  #   执行器外设驱动预留目录（见目录内 README.md）
-│   └── comm/
-│       ├── lora/                   #   LoRa 协议编解码、状态机驱动与串口中断（lora_types/protocol/lora/usart）
-│       └── nbiot/                  #   NB-IoT 协议编解码、状态机驱动与串口中断（仅 gateway 编译）
-├── services/                       # L4 协议、传输与公共服务框架
-│   ├── protocol/                   #   传感器与控制 JSON 协议（sensor_protocol、control_protocol）
-│   ├── storage/                    #   掉电安全离线缓存环形队列（offline_queue，仅 gateway 编译）
-│   ├── transport/                  #   传输适配层（lora_transmission、nbiot_transmission）
-│   ├── ui/                         #   公共 OLED 显示基座与环境/土壤复用页面（display）
-│   └── system/                     #   公共系统初始化、中断入口与集中配置（system_init、board_config、app_config、stm32f10x_it/conf）
-├── apps/                           # L5 严格对称的角色应用层（仅 inc/ + src/，每端含独立 board_*.h 引脚总表）
-│   ├── node/                       #   采集节点：board_node.h、main_node、acquisition、display_node
-│   ├── gateway/                    #   网关端：board_gateway.h、main_gateway、transmission、storage、control_gateway、display_gateway
-│   └── actuator/                   #   执行器节点：board_actuator.h、main_actuator、control_actuator、display_actuator
-├── .eide/                          # EIDE 工程配置与三 ST-Link OpenOCD 序列号配置
-├── .vscode/                        # VS Code 调试配置（launch.json）与构建任务（tasks.json）
-├── flash.ps1                       # 一键编译、同步 EIDE 配置与三 ST-Link 烧录脚本
-├── clean.ps1                       # 构建产物与 IDE/Keil 临时缓存清理脚本（PowerShell）
-└── COMMENT_STYLE.md                # Doxygen 中文注释与代码风格规范
+│   ├── hmi/                        #   oled/、key/、buzzer/、led/、encoder/（执行端 TIM4 EC11）
+│   ├── sensors/                    #   采集端 5 路传感器：bh1750/、sht30/、sh393/、ph4052/、jw01/
+│   ├── storage/                    #   外部 Flash 驱动（仅 gateway）：w25q64/
+│   ├── actuators/                  #   执行端物理外设驱动预留目录（见目录内 README.md）
+│   └── comm/                       #   lora/（E22-400T22D）、nbiot/（GA7，仅 gateway）
+├── services/                       # L4 硬件无关协议、存储、联动与 UI 服务
+│   ├── protocol/                   #   sensor_protocol、control_protocol
+│   ├── storage/                    #   offline_queue（仅 gateway）
+│   ├── automation/                 #   edge_automation（仅 gateway）
+│   ├── transport/                  #   lora_transmission、nbiot_transmission
+│   ├── ui/                         #   display_pager、display
+│   └── system/                     #   system_init、board_config、app_config、stm32f10x_it/conf
+├── apps/                           # L5 三角色对称应用层（各含 inc/board_<role>.h）
+│   ├── node/                       #   采集节点：main_node、acquisition、display_node
+│   ├── gateway/                    #   网关端：main_gateway、transmission、storage、control_gateway、display_gateway
+│   └── actuator/                   #   执行器节点：main_actuator、control_actuator、display_actuator
+├── .eide/                          # EIDE 工程与三 ST-Link 序列号配置
+├── .vscode/                        # VS Code 调试与任务配置
+├── flash.ps1                       # 编译、EIDE 同步与三 ST-Link 一键烧录脚本
+├── clean.ps1                       # 构建与临时缓存清理脚本
+├── AGENTS.md                       # AI 与工程协作指南
+└── COMMENT_STYLE.md                # Doxygen 中文注释与排版规范
 ```
 
 ---
@@ -90,120 +78,117 @@ LoRa-NB-IoT/
 ### 1. 多角色共用外设
 
 | 模块 | 外设接口 | 引脚分配 | 说明 |
-| --- | --- | --- | --- |
-| **OLED（0.96" SSD1306）** | 软件 I2C | `PB8` (SCL) / `PB9` (SDA) | 128×64 显示屏，全角色共用 |
-| **LoRa（E22-400T22D）** | `USART1` + `TIM1` | `PA9` (TX→RXD) / `PA10` (RX 上拉→TXD) / `PA8` (AUX 上拉) / `PB15` (M1) / `M0` 接地 | 传输 115200 / 配置 9600，CH23 (433.125 MHz)、19.2 kbps、定点直达 |
-| **按键（KEY0 / KEY1）** | GPIO 输入 | `PB13` (KEY0) / `PB14` (KEY1) | 1ms SysTick 消抖锁存，`KEY1` 切换 OLED 页面 |
-| **蜂鸣器（Buzzer）** | GPIO 输出 | `PB1` | 启动提示、收发反馈与告警节拍 |
+| :--- | :--- | :--- | :--- |
+| **OLED（0.96" SSD1306）** | 软件 I2C | `PB8` (SCL) / `PB9` (SDA) | 128×64 显示屏，3.3V 供电 |
+| **LoRa（E22-400T22D）** | `USART1` + `TIM1` | `PA9` (TX→RXD) / `PA10` (RX→TXD) / `PA8` (AUX) / `PB15` (M1) / `M0` 接地 | 传输 115200 / 配置 9600，CH23、19.2 kbps、10 dBm 定点直达 |
+| **按键（KEY0 / KEY1）** | GPIO 下拉输入 | `PB13` (KEY0) / `PB14` (KEY1) | 按键另一端接 `3.3V`，1ms SysTick 消抖锁存 |
+| **蜂鸣器（Buzzer）** | GPIO 输出 | `PB1` | 启动、收发与操作反馈提示音 |
 
 ### 2. 采集节点专属外设（`DEVICE_NODE`）
 
-| 传感器 / 外设 | 采集量 | 外设接口 | 引脚分配 |
-| --- | --- | --- | --- |
-| **SHT30** | 空气温度、空气湿度 | 硬件 `I2C2` | `PB10` (SCL) / `PB11` (SDA) |
-| **BH1750** | 光照强度（Lux） | 硬件 `I2C1` | `PB6` (SCL) / `PB7` (SDA) / `PB5` (ADDR) |
-| **JW01** | 二氧化碳浓度（ppm） | `USART2` + `TIM2` | `PA2` (TX) / `PA3` (RX) |
-| **PH4052** | 土壤/溶液 pH 值 | `ADC1_CH0` | `PA0` |
-| **SH393** | 土壤湿度（%） | `ADC1_CH1` | `PA1` |
-| **板载 LED** | 状态指示 | GPIO 输出 | `PC13`（低电平点亮） |
+| 传感器 / 外设 | 采集量 | 外设接口 | 引脚分配 | 供电 |
+| :--- | :--- | :--- | :--- | :--- |
+| **SHT30** | 空气温度、空气湿度 | 硬件 `I2C2` | `PB10` (SCL) / `PB11` (SDA) | 3.3V |
+| **BH1750** | 光照强度（Lux） | 硬件 `I2C1` | `PB6` (SCL) / `PB7` (SDA) / `PB5` (ADDR) | 3.3V |
+| **JW01** | CO₂ 浓度（ppm） | `USART2` + `TIM2` | `PA2` (TX) / `PA3` (RX) | 5V |
+| **PH4052** | 土壤 pH 值 | `ADC1_CH0` | `PA0` | 5V |
+| **SH393** | 土壤湿度（%） | `ADC1_CH1` | `PA1` | 3.3V |
+| **板载 LED** | 状态指示 | GPIO 输出 | `PC13`（低电平点亮） | 3.3V |
 
 ### 3. 网关端专属外设（`DEVICE_GATEWAY`）
 
 | 模块 | 外设接口 | 引脚分配 | 说明 |
-| --- | --- | --- | --- |
-| **NB-IoT（GA7）** | `USART3` + `TIM3` | `PB10` (TX) / `PB11` (RX 上拉) / `PC13` (PWR) / `PC14` (RESET) | 115200 bps，内置 MQTT AT 协议栈 |
-| **W25Q64 Flash** | 硬件 `SPI1` | `PA4` (CS) / `PA5` (SCK) / `PA6` (MISO) / `PA7` (MOSI) | 8 MB SPI NOR Flash（3.3V 供电，64 KB 离线缓存队列） |
+| :--- | :--- | :--- | :--- |
+| **NB-IoT（GA7）** | `USART3` + `TIM3` | `PB10` (TX) / `PB11` (RX) / `PC13` (PWR) / `PC14` (RESET) | 115200 bps，5V 供电，禁用休眠 + 30s Keepalive |
+| **W25Q64 Flash** | 硬件 `SPI1` | `PA4` (CS) / `PA5` (SCK) / `PA6` (MISO) / `PA7` (MOSI) | 3.3V 供电；`0x000000` 离线队列（64 KB），`0x010000` 边缘规则（4 KB） |
 
-> **引脚复用注意**：`PC13` 在采集端/执行端为板载 LED，在网关端用于 NB-IoT 供电控制（网关主循环严禁调用 `led_set()`）；`PB10`/`PB11` 在采集端接 SHT30（`I2C2`），在网关端接 NB-IoT（`USART3`）。请确保烧录与硬件板卡角色一一对应。
+### 4. 执行器节点专属外设（`DEVICE_ACTUATOR`）
+
+| 模块 | 外设接口 | 引脚分配 | 说明 |
+| :--- | :--- | :--- | :--- |
+| **EC11 旋转编码器** | `TIM4` 硬件正交解码 | `PB6` (A 相) / `PB7` (B 相) | 4 倍频每格 4 计数，顺/逆时针切换 5 路执行器光标 |
+| **物理执行外设（预留）** | GPIO / PWM | 见 [`apps/actuator/README.md`](apps/actuator/README.md) | 规划接入风扇、水泵、补光灯、电磁阀与继电器物理驱动 |
+
+> **安全提醒**：`5V` 电源轨与 `3.3V` 电源轨须严格分轨共地，严禁短接；`PC13` 在网关端用于 NB-IoT 供电使能，严禁调用 `led_set()`。
 
 ---
 
 ## 运行逻辑与 OLED 页面说明
 
-| 角色 | 运行周期与核心流程 | OLED 页面（短按 `KEY1` 循环切换，可立即退出异常横幅） |
-| --- | --- | --- |
-| **采集节点 (`node`)** | 每 `1s` 采集 5 路传感器（单路重试 + 故障隔离）；每 `3s` 通过 LoRa 打包发送 JSON | 1. **Ambient [1/3]**（默认）：温湿度、光照、CO₂<br>2. **Subsurface [2/3]**：土壤湿度、pH<br>3. **Node LoRa [3/3]**：`LoRa` 状态、健康路数 `Sens: X/5 OK/!`、累计发送计数 `TX OK` |
-| **网关端 (`gateway`)** | 统一监听 LoRa 上行帧（自动区分传感帧与控制 ACK 帧）：传感帧打标时间戳后发 `farm/sensor/collect`（断网自动落盘 W25Q64，复网节流补传），ACK 帧发 `farm/control/ack`；订阅 `farm/control/set` 下行转发 LoRa；每 `10s` 节流刷新 CSQ | 1. **Gateway [3/3]**（默认）：`LoRa` 状态、`NB-IoT` 连接状态与 CSQ、`FL:OK Buf:<N>` 离线缓存状态<br>2. **Ambient [1/3]**：最近收到的空气环境数据<br>3. **Subsurface [2/3]**：最近收到的土壤数据 |
-| **执行器 (`actuator`)** | 监听 LoRa 下行控制帧、维护 5 路执行器状态并回传 ACK；未接入 LoRa 时保持安全关闭（Fail-Safe） | 1. **Actuator [1/2]**（默认）：5 路执行器开关状态<br>2. **Actu LoRa [2/2]**：LoRa 链路与接收统计 |
+| 角色 | 核心流程 | 按键 / 旋钮交互与页面 |
+| :--- | :--- | :--- |
+| **采集节点 (`node`)** | 每 `1s` 采集 5 路传感器（独立重试 + 故障隔离）；每 `3s` 定点上报 JSON（含 `health` 掩码） | 短按 `KEY1` 循环切换：`Ambient [1/3]` → `Subsurface [2/3]` → `Node LoRa [3/3]`（显示 `LoRa`、`Sens: X/5`、`TX OK`） |
+| **网关端 (`gateway`)** | 监听 LoRa 上行传感与 ACK 帧、MQTT 双向收发、断网落盘 W25Q64 与复网补传、断网自动执行边缘回差联动 | 短按 `KEY1` 切换 4 页：`Ambient [1/4]` → `Subsurface [2/4]` → `Gateway [3/4]`（默认，显示 LoRa / NB CSQ / Flash 缓存 / 边缘状态）→ `Rules [4/4]`；<br>短按 `KEY0` 快捷进入 `Rules [4/4]` 并在规则页内逐条翻阅已同步的联动规则 |
+| **执行器 (`actuator`)** | 接收 LoRa 控制帧、更新 5 路状态并经 6 槽 ACK 队列回传网关；支持现场手动接管 | 旋转 `EC11` 移动通道光标；短按 `KEY1` 切换 `Actuator [1/2]` / `Actu LoRa [2/2]`；长按 `KEY1`（800ms）翻转当前选中通道并同步上报云端 |
 
 ---
 
 ## 通信协议
 
-MQTT 服务器地址、端口、鉴权参数、LoRa 射频参数与采集发送周期统一集中定义于 [`services/system/app_config.h`](services/system/app_config.h)，各板卡的硬件引脚与 NVIC 中断优先级统一集中定义于 `apps/<role>/inc/board_<role>.h`。
+所有地址、信道与 MQTT 参数集中定义于 [`services/system/app_config.h`](services/system/app_config.h)：
 
-- **传感数据上行**（MQTT Topic：`farm/sensor/collect`，QoS 1）：
+- **传感数据上行**（`farm/sensor/collect`，QoS 1）：
   ```json
-  {"temp":25.5,"air_humi":60.2,"soil_humi":45.3,"light":500.0,"ph":6.8,"co2":400,"time":1735135200}
+  {"temp":25.5,"air_humi":60.2,"soil_humi":45.3,"light":500.0,"ph":6.8,"co2":400,"time":1798588200,"health":31}
   ```
-- **控制指令下行**（MQTT Topic：`farm/control/set`，QoS 1）：
+- **控制指令下行**（`farm/control/set`，QoS 1）：
   ```json
   {"device":"fan","state":1}
   ```
-  - 支持的 `device` 类型：`fan`、`pump`、`light`、`valve`、`relay`
-  - `state` 取值：`0`（关闭）/ `1`（开启）
-- **控制执行回执 ACK 上行**（MQTT Topic：`farm/control/ack`，QoS 1）：
+- **控制回执 ACK 上行**（`farm/control/ack`，QoS 1）：
   ```json
   {"ack":1,"device":"fan","state":1,"ok":1}
   ```
-  - `ok` 取值：`1`（执行成功）/ `0`（设备不支持或执行失败）
+- **边缘联动规则同步**（`farm/control/rules`，Retained）：
+  ```json
+  {"m":1,"r":[[0,1,1,300,270,60],[2,2,0,300,450,60]]}
+  ```
 
 ---
 
-## 构建与三 ST-Link 一键烧录
-
-### 环境依赖
-
-- **IDE / 构建**：VS Code + [Embedded IDE (EIDE)](https://marketplace.visualstudio.com/items?itemName=CL.eide)
-- **编译器**：Keil ARMCC v5（AC5，需在 VS Code EIDE 设置中配置 `EIDE.ARM.ARMCC5.InstallDirectory`）
-- **烧录工具**：OpenOCD（随 EIDE 自动安装）
-
-### 常用命令（在 `LoRa-NB-IoT/` 目录执行 PowerShell）
+## 构建、测试与烧录
 
 ```powershell
-# 1. 仅编译 node、gateway 与 actuator（支持追加 -Clean 执行全量清理重编）
+# 编译全部三端目标（支持 -Clean 全量清理重编）
 .\flash.ps1 all -BuildOnly
-.\flash.ps1 all -BuildOnly -Clean
 
-# 2. 将 flash.ps1 中的目录/包含路径/排除项同步写入 .eide/eide.yml
+# 同步 flash.ps1 目录/宏配置至 .eide/eide.yml
 .\flash.ps1 -SyncEide
 
-# 3. 编译并按 ST-Link 序列号自动烧录对应板卡（支持三 ST-Link 同时插在 USB 上）
-.\flash.ps1 node             # 仅编译并烧录采集节点（校验 Cortex-M3 r2p0）
-.\flash.ps1 gateway          # 仅编译并烧录网关端（校验 Cortex-M3 r1p1）
-.\flash.ps1 actuator         # 仅编译并烧录执行器节点（校验 Cortex-M3 r2p1）
-.\flash.ps1 all              # 依次编译并烧录三板
+# 编译并按 ST-Link 序列号自动烧录对应板卡
+.\flash.ps1 node
+.\flash.ps1 gateway
+.\flash.ps1 actuator
+.\flash.ps1 all
 
-# 4. 跳过编译直接烧录已有 hex / 更换新板卡时跳过内核修订号校验
-.\flash.ps1 node -NoBuild
-.\flash.ps1 node -SkipBoardCheck
+# 运行宿主机 GCC 单元测试（8 个套件）
+.\tests\run_tests.ps1
+
+# 清理本地构建产物与 IDE 缓存（支持 -DryRun）
+.\clean.ps1
 ```
-
-- 也可直接在 VS Code 中打开 `IntelligentFarm.code-workspace`，通过 `Ctrl+Shift+B` 运行预置任务或使用 F5 启动 `node: OpenOCD` / `gateway: OpenOCD` / `actuator: OpenOCD` 在线调试。
-- 若需调整 ST-Link 序列号绑定，请修改 `.eide/stlink-node.cfg`、`.eide/stlink-gateway.cfg` 与 `.eide/stlink-actuator.cfg`。
 
 ### 典型固件资源占用（Keil AC5, `-O0`, MicroLIB）
 
 | 目标 | Flash (ROM) | SRAM (RAM) | 输出产物 |
-| --- | --- | --- | --- |
-| **`node`** | ~31.0 KB / 64 KB (48.4%) | ~9.5 KB / 20 KB (47.3%) | `build/node/IntelligentFarm.hex` |
-| **`gateway`** | ~41.5 KB / 64 KB (64.8%) | ~12.1 KB / 20 KB (60.4%) | `build/gateway/IntelligentFarm.hex` |
-| **`actuator`** | ~23.5 KB / 64 KB (36.7%) | ~9.2 KB / 20 KB (45.8%) | `build/actuator/IntelligentFarm.hex` |
-
-### 临时产物清理
-
-在 `LoRa-NB-IoT/` 目录运行 PowerShell `.\clean.ps1`（支持 `-DryRun` 预演），一键删除 `build/`、`.cache/`、`.eide/log/` 及 Keil 临时文件（完整保留 5 层源码、`.eide/` 配置、`.cmsis/`、`.pack/` 等重要目录）。
+| :--- | :--- | :--- | :--- |
+| **`node`** | ~32.5 KB / 64 KB (50.8%) | ~9.7 KB / 20 KB (48.6%) | `build/node/IntelligentFarm.hex` |
+| **`gateway`** | ~48.0 KB / 64 KB (74.9%) | ~12.9 KB / 20 KB (64.3%) | `build/gateway/IntelligentFarm.hex` |
+| **`actuator`** | ~27.5 KB / 64 KB (43.0%) | ~9.5 KB / 20 KB (47.3%) | `build/actuator/IntelligentFarm.hex` |
 
 ---
 
-## 后续演进计划
+## 演进路线
 
-- [x] **LoRa 硬件升级（亿佰特 E22-400T22D）**：在 `drivers/comm/lora/` 适配 E22-T AT 指令、9600/115200 配置自动切频与三节点定点传输（网关 `0x0001`、采集 `0x0002`、执行 `0x0003`，CH23）。
-- [ ] **执行器端物理外设联调**：在 `drivers/actuators/` 接入 `TB6612FNG` 风机 PWM 调速、`SG90` 舵机与多路继电器驱动（详见 `apps/actuator/README.md`）。
+- [x] 亿佰特 E22-400T22D 三节点定点无线通信与 GA7 抗休眠保活加固
+- [x] W25Q64 断网离线缓存队列 + 断网边缘联动引擎 + 网关 OLED 规则详情页（`KEY0` 切条）
+- [x] 执行端 EC11 硬件正交编码器、长短按现场操控与 6 槽 ACK 队列闭环
+- [ ] **执行端物理外设驱动与安全保护落地**（详见 [`apps/actuator/README.md`](apps/actuator/README.md) 与 [`drivers/actuators/README.md`](drivers/actuators/README.md)）
+- [ ] **网关显示与供电升级**：`2.0" ST7789 SPI` 彩屏 + `EC11` 旋钮、双节 `18650`（5V/2A+）独立电池供电
 
 ---
 
 ## 代码规范与许可证
 
-- 代码注释与排版规范请参考 [`COMMENT_STYLE.md`](COMMENT_STYLE.md) 及 `.clang-format`。
+- 代码注释与格式化规范见 [`COMMENT_STYLE.md`](COMMENT_STYLE.md) 及 `.clang-format`。
 - 本项目基于 [`LICENSE`](LICENSE) 协议开源。
