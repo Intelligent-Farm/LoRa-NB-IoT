@@ -33,6 +33,7 @@ static uint8_t s_flash_enabled = 0U;
 static uint32_t s_flash_addr = 0UL;
 
 static edge_ruleset_t s_ruleset = {0};
+static uint32_t s_ruleset_revision = 0UL; /**< 规则集内容或模式变更版本号（用于 OLED 脏检测） */
 
 /* 每条规则上次成功触发动作的毫秒时刻 */
 static uint8_t s_rule_triggered[EDGE_MAX_RULES] = {0};
@@ -316,6 +317,7 @@ static void edge_load_from_flash(void)
     if (edge_validate_ruleset(&loaded))
     {
         s_ruleset = loaded;
+        s_ruleset_revision++;
     }
 }
 
@@ -324,6 +326,7 @@ static void edge_load_from_flash(void)
 uint8_t edge_automation_init(const offline_flash_ops_t *ops, uint32_t flash_addr)
 {
     memset(&s_ruleset, 0, sizeof(s_ruleset));
+    s_ruleset_revision = 0UL;
     memset(s_rule_triggered, 0, sizeof(s_rule_triggered));
     memset(s_rule_last_ms, 0, sizeof(s_rule_last_ms));
     memset(s_dev_known, 0, sizeof(s_dev_known));
@@ -540,6 +543,7 @@ uint8_t edge_automation_apply_and_save(const edge_ruleset_t *set)
     }
 
     s_ruleset = clean_set;
+    s_ruleset_revision++;
     memset(s_rule_triggered, 0, sizeof(s_rule_triggered));
     memset(s_rule_last_ms, 0, sizeof(s_rule_last_ms));
 
@@ -767,4 +771,18 @@ uint8_t edge_automation_get_rule_count(void)
 uint8_t edge_automation_get_mode(void)
 {
     return s_ruleset.cloud_mode;
+}
+
+void edge_automation_get_ruleset(edge_ruleset_t *out_set)
+{
+    if (out_set == NULL)
+    {
+        return;
+    }
+    *out_set = s_ruleset;
+}
+
+uint32_t edge_automation_get_revision(void)
+{
+    return s_ruleset_revision;
 }

@@ -154,4 +154,16 @@ uint8_t edge_automation_get_rule_count(void);
  */
 uint8_t edge_automation_get_mode(void);
 
+/**
+ * @brief  读取当前缓存的边缘联动规则集只读快照（供 OLED 规则页渲染使用）
+ * @param[out] out_set 规则集快照输出指针
+ */
+void edge_automation_get_ruleset(edge_ruleset_t *out_set);
+
+/**
+ * @brief  查询当前规则集变更版本号（每次从 Flash 恢复或云端同步导致规则/模式变更时递增）
+ * @return 单调递增的 32 位版本号
+ */
+uint32_t edge_automation_get_revision(void);
+
 #endif /* SERVICES_EDGE_AUTOMATION_H */
